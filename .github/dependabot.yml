@@ -1,4 +1,8 @@
 # Weekly update pull requests. Add an "npm" entry when the site gets a package.json.
+#
+# The Python ones merge themselves once CI passes (.github/workflows/auto-merge.yml). Updates of
+# GitHub Actions wait for the owner. The cooldown leaves a new release a week to be found bad
+# before we take it; security updates do not wait for it.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,21 +12,41 @@ updates:
       day: monday
       time: "06:00"
       timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
+        # Allowed by commit in the repository settings, so it gets a pull request of its own.
+        exclude-patterns: ["anthropics/claude-code-action"]
     commit-message:
       prefix: ci
 
-  - package-ecosystem: pip
+  # uv.lock and, when a range has to move, pyproject.toml.
+  - package-ecosystem: uv
     directory: /
     schedule:
       interval: weekly
       day: monday
       time: "06:00"
       timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
     groups:
       python:
         patterns: ["*"]
+    commit-message:
+      prefix: deps
+
+  # uv itself, which reads the lock (.github/uv-requirements.txt).
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: deps

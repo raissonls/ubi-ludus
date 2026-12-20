@@ -53,6 +53,9 @@ RULES: tuple[tuple[str, frozenset[str]], ...] = (
     ("tests/*.py", frozenset({"pipeline"})),
     # --- what both depend on ---------------------------------------------------------------
     ("pyproject.toml", frozenset({"browser", "pipeline"})),
+    ("uv.lock", frozenset({"browser", "pipeline"})),
+    (".github/uv-requirements.txt", frozenset({"browser", "pipeline"})),
+    (".github/install-locked.sh", frozenset({"browser", "pipeline"})),
     (".github/workflows/ci.yml", frozenset({"browser", "pipeline"})),
     (".pre-commit-config.yaml", frozenset({"browser", "pipeline"})),
     # --- nothing slow: documents, templates, the other workflows ---------------------------

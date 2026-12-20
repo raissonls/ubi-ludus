@@ -86,7 +86,7 @@ Each row was checked against the repository and against GitHub's own settings on
 | Owner's e-mail address never committed | done | The value of `EMAIL_TO` and `EMAIL_FROM` is in no commit and no tracked file. Caveat: 3 commits on `main` (and 10 on old branches) were authored with a personal address before the noreply setting was used; all 45 later commits on `main` use the noreply address. History on a protected branch is not rewritten. The owner turned on "Keep my email addresses private" and "Block command line pushes that expose my email" on 2026-11-08 (seen on GitHub's e-mail settings page), so no new commit can carry it. |
 | Workflow `permissions:` minimal per job | done | Reviewed one by one, see the table below. Every workflow starts from `permissions: {}` and `tests/unit/test_workflows.py` fails if one does not, or if a job other than the named ones can write issues or Pages. The repository default is "read" and Actions cannot approve pull requests (API). |
 | Third-party actions pinned to commit SHAs | done | The repository policy "require full-length commit SHA" is on (API: `sha_pinning_required: true`) and a test checks every `uses:` line. |
-| Dependabot for Actions and Python | done | `.github/dependabot.yml` has `github-actions` and `pip`. 0 open Dependabot alerts (API). |
+| Dependabot for Actions and Python | done | `.github/dependabot.yml` has `github-actions`, `uv` and `pip` (for uv itself). 0 open Dependabot alerts (API). Since 2026-12-20: Python installs are hash-locked (`uv.lock`), CI runs `pip-audit`, and Python updates merge after CI passes ([runbook](runbook.md#dependency-updates)). |
 | Dependabot for npm | not applicable | `site/package.json` has no dependencies and no lock file: it only marks the files as ES modules. Lighthouse is fetched with `npx` at an exact version in `lighthouse.yml` (not hash-pinned; tracked in #70). |
 | Branch protection, required checks, no force pushes | done | Read back from the API: pull request required, checks `Lint, types and tests` and `Secret scan` required, no force pushes, no deletion, linear history, applies to administrators. |
 | Two-factor authentication on the owner's account | done | Confirmed by the owner on 2026-11-02 (GitHub does not expose it). |
@@ -145,6 +145,6 @@ Done by the owner on 2026-11-08, because the assistant cannot change the secret 
 
 ## Ongoing habits
 
-- Merge or close Dependabot pull requests each week, after CI passes.
+- Each week, merge or close the Dependabot pull requests that did not merge themselves.
 - If a key ever leaks: revoke it at the provider first, then replace it in GitHub Secrets, then clean the code. The exact steps are in the [runbook](runbook.md#rotating-a-leaked-secret).
 - Re-read the providers' terms before any change that could affect them: ads, paid features, selling data, crests (see [provider comparison](research/provider-comparison.md)).
