@@ -43,3 +43,4 @@ broadcasters:
   - {id: tnt-sports-youtube, name: TNT Sports (YouTube), kind: youtube, service_id: null, url: null}
   - {id: ge-tv, name: ge tv, kind: youtube, service_id: null, url: null}
   - {id: sportynet, name: SportyNet, kind: youtube, service_id: null, url: null}
+  - {id: cbf-tv, name: CBF TV, kind: youtube, service_id: null, url: null}
