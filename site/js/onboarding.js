@@ -125,6 +125,10 @@ export function createOnboarding({ data, translator, preferences }) {
     }
   }
 
+  // A tile's name is read from what it shows, so it matches what a voice-control user says.
+  // What a screen reader needs on top of that goes after it, hidden.
+  const spoken = (text) => el('span', { class: 'visually-hidden', text: `, ${text}` });
+
   function teamTile(team, position, { large = false } = {}) {
     const button = el('button', { type: 'button', class: `ob-tile${large ? ' ob-tile--wide' : ''}`, 'aria-pressed': 'false' }, [
       createShirt(shirtOf(team), large ? 52 : 64),
@@ -134,7 +138,7 @@ export function createOnboarding({ data, translator, preferences }) {
       ]),
       el('span', { class: 'ob-tile__check', 'aria-hidden': 'true', text: '✓' }),
     ]);
-    button.setAttribute('aria-label', team.name);
+    if (team.name !== team.short_name) button.append(spoken(team.name));
     button.addEventListener('click', () => toggle(team));
     tiles.set(team.id, button);
     paintTiles(team.id);
@@ -155,7 +159,10 @@ export function createOnboarding({ data, translator, preferences }) {
     }
     const chips = picks.map((id) => {
       const team = data.teamsById.get(id);
-      const chip = el('button', { type: 'button', class: 'ob-chip', 'aria-label': t('onboarding.remove', { team: team.name }) }, [
+      // The label repeats what the chip shows (the short name), then gives the full one.
+      const full = team.name === team.short_name ? '' : `, ${team.name}`;
+      const label = `${t('onboarding.remove', { team: team.short_name })}${full}`;
+      const chip = el('button', { type: 'button', class: 'ob-chip', 'aria-label': label }, [
         createShirt(shirtOf(team), 24),
         el('span', { text: team.short_name }),
         el('span', { 'aria-hidden': 'true', text: '×' }),
@@ -219,13 +226,11 @@ export function createOnboarding({ data, translator, preferences }) {
     const chosenHere = picks.filter((id) => group.countries.some((c) => c.code === data.teamsById.get(id)?.country)).length;
     if (chosenHere > 0) {
       button.classList.add('is-picked');
-      button.append(el('span', { class: 'ob-badge', text: String(chosenHere), 'aria-hidden': 'true' }));
+      button.append(
+        el('span', { class: 'ob-badge', text: String(chosenHere), 'aria-hidden': 'true' }),
+        spoken(translator.plural('onboarding.chosenCount', chosenHere)),
+      );
     }
-    button.setAttribute(
-      'aria-label',
-      [continentName(group.id), translator.plural('onboarding.countries', count)].join(', ') +
-        (chosenHere > 0 ? `, ${translator.plural('onboarding.chosenCount', chosenHere)}` : ''),
-    );
     button.addEventListener('click', () => {
       continent = group;
       viaSearch = false;
@@ -326,10 +331,12 @@ export function createOnboarding({ data, translator, preferences }) {
           el('span', { class: 'ob-tile__sub', text: sub }),
         ]),
       ]);
-      button.setAttribute('aria-label', `${nameOf(entry.code)}, ${sub}${chosenHere > 0 ? `, ${translator.plural('onboarding.chosenCount', chosenHere)}` : ''}`);
       if (chosenHere > 0) {
         button.classList.add('is-picked');
-        button.append(el('span', { class: 'ob-badge', text: String(chosenHere), 'aria-hidden': 'true' }));
+        button.append(
+          el('span', { class: 'ob-badge', text: String(chosenHere), 'aria-hidden': 'true' }),
+          spoken(translator.plural('onboarding.chosenCount', chosenHere)),
+        );
       }
       button.addEventListener('click', () => {
         country = entry;
