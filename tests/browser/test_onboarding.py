@@ -197,6 +197,17 @@ def test_escape_leaves_without_saving_the_picks(browser: Browser, origin: str) -
         assert page.evaluate("document.querySelector('main').inert") is False
 
 
+def test_escape_leaves_when_no_control_has_the_focus(browser: Browser, origin: str) -> None:
+    for current in open_flow(browser, origin):
+        page = current.page
+        choose_brazil_teams(page)
+        # Where Safari leaves the focus after a tap on a button: nowhere in the flow.
+        page.evaluate("document.activeElement.blur()")
+        assert page.evaluate("document.activeElement.tagName") == "BODY"
+        page.keyboard.press("Escape")
+        expect(page.locator(DIALOG)).to_be_hidden()
+
+
 # --- what each screen shows -------------------------------------------------------------------
 
 

@@ -44,6 +44,13 @@ class RunResult:
         """Providers that gave nothing, with why."""
         return {o.provider: o.error for o in self.outcomes if o.error is not None}
 
+    @property
+    def blocking_failures(self) -> dict[str, str]:
+        """The failures that leave the published data as it was (optional providers do not)."""
+        return {
+            o.provider: o.error for o in self.outcomes if o.error is not None and not o.optional
+        }
+
 
 def build_warehouse(
     database: Path,

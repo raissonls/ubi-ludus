@@ -1,8 +1,8 @@
-# ADR-005: Whether to add a back end, for what, and under which rules
+# ADR-006: Whether to add a back end, for what, and under which rules
 
 - **Status:** Accepted on 2026-12-20, option A: stay static. The AWS work is postponed, not cancelled.
 - **Date:** 2026-12-20
-- **Related:** #129 (AWS-01), milestone M7, PRD goal G3, sections 3.2, 8, 13 and 17, [ADR-001](ADR-001-architecture.md), [reference analysis](../research/aws-reference-analysis.md), #46, #44, #47, #42, #137 (AWS-09, front-end framework, to be ADR-006)
+- **Related:** #129 (AWS-01), milestone M7, PRD goal G3, sections 3.2, 8, 13 and 17, [ADR-001](ADR-001-architecture.md), [reference analysis](../research/aws-reference-analysis.md), #46, #44, #47, #42, #137 (AWS-09, front-end framework, to be ADR-007)
 
 ## Context
 
@@ -68,7 +68,7 @@ Checked on 2026-12-20 on AWS's pricing pages and price list, region São Paulo (
 
 ### Region and hosting (option B)
 
-`sa-east-1`: data stays in Brazil and close to visitors. It costs more per call than US East ($1.59 against $1.00 per million), which at this size is cents; latency was not measured. The site stays on GitHub Pages unless AWS-10 decides otherwise. The front-end framework is decided in AWS-09 (#137, ADR-006), not here.
+`sa-east-1`: data stays in Brazil and close to visitors. It costs more per call than US East ($1.59 against $1.00 per million), which at this size is cents; latency was not measured. The site stays on GitHub Pages unless AWS-10 decides otherwise. The front-end framework is decided in AWS-09 (#137, ADR-007), not here.
 
 ### Change to the PRD
 

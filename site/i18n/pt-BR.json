@@ -123,7 +123,8 @@
     "sourceCode": "Código-fonte",
     "dataSources": "Fontes dos dados",
     "attribution": {
-      "footballData": "Football data provided by the Football-Data.org API"
+      "footballData": "Football data provided by the Football-Data.org API",
+      "cbf": "Tabelas e transmissões do futebol nacional: CBF"
     }
   },
   "views": {

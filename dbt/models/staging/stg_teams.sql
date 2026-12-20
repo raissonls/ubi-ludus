@@ -4,6 +4,7 @@ select
     short_name,
     aliases,
     country,
+    state,
     colors.primary as color_primary,
     colors.secondary as color_secondary,
     kind,

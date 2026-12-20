@@ -14,6 +14,7 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | The site shows something wrong that was just published | [Rolling back the site](#rolling-back-the-site) |
 | A Dependabot pull request is open, or `pip-audit` is red | [Dependency updates](#dependency-updates) |
 | It is Thursday | [The weekly routine](#the-weekly-routine) |
+| You want to know what happened this week, or what the agents used | [The weekly summary e-mail](#the-weekly-summary-e-mail) |
 
 ## What runs, and where
 
@@ -23,6 +24,8 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | Daily pipeline | `.github/workflows/pipeline.yml`, 09:00 UTC (06:00 in Brazil): build, deploy, e-mail, alert. See [pipeline.md](pipeline.md). |
 | Watchdog | `.github/workflows/watchdog.yml`, 11:00 UTC: keeps the schedules switched on and checks the data is fresh |
 | Weekly review | `.github/workflows/review-report.yml`, Thursdays 12:00 UTC: opens an issue labelled `review` |
+| Weekly summary e-mail | `.github/workflows/weekly-digest.yml`, Thursdays 13:00 UTC: what waits for you, what failed, what merged by itself and what the agents used |
+| Rights agent | `.github/workflows/update-rights.yml`, Thursdays 14:00 UTC: may open a pull request with new rules, never merged by itself. See [agents](../agents/README.md#rights-table). |
 | Rules, overrides, teams | `data/rights/`, `data/teams.yml`, `config/` |
 | Logs | the run pages under *Actions*; how to read them is in [pipeline.md](pipeline.md#the-logs-fr-54-fr-03) |
 
@@ -43,6 +46,25 @@ About 30 minutes, on Thursday after the review issue appears:
 5. **The e-mail (1 min).** Did the morning e-mail arrive, and not in spam? If the site and the e-mail disagree, the site is right.
 
 Once a month, also: re-read the providers' terms before any change that could affect them (ads, paid features, crests; see the [provider comparison](research/provider-comparison.md)), and check that GitHub still lists all your scheduled workflows as active: `gh workflow list --all`.
+
+## The weekly summary e-mail
+
+Every Thursday, after the review issue, one e-mail to you (in Portuguese, like the morning one) with:
+
+- **What waits for you:** open pull requests with the state of their checks, and open issues labelled `pipeline-failure`, `browser-matrix-failure` or `review`. Other issues, `stale-data` among them, are not listed.
+- **The last seven days:** failed runs (one line per workflow and branch, `main` first), what [`auto-merge.yml`](../.github/workflows/auto-merge.yml) merged without you, and what the AI agents used, added up from the receipts of the [diagnosis agent](../agents/README.md#what-it-uses).
+
+It is plain code and calls no AI ([`weekly.py`](../src/ubi_ludus/email/weekly.py)). It uses the same mail secrets as the morning e-mail, and [the same switch](#disabling-the-e-mail) stops it. It is sent even when there is nothing to report.
+
+To read it without sending anything, start it by hand and open the step *Print the e-mail* on the run's page. **The log is public**, like the repository:
+
+```bash
+gh workflow run weekly-digest.yml
+```
+
+To send it now: `gh workflow run weekly-digest.yml -f dry_run=false`. On your machine, with [`gh`](https://cli.github.com) signed in: `python -m ubi_ludus.email.weekly --dry-run`.
+
+**If it does not arrive**, look for a red *Weekly digest* run: no issue is opened for it, and the errors are the ones of the morning e-mail ([When something is red](#when-something-is-red)).
 
 ## Dependency updates
 
@@ -77,7 +99,7 @@ Run the whole thing (fetches, runs `dbt build`, exports and checks the five file
 python -m ubi_ludus.pipeline.publish --run --require-all-providers --out site/data
 ```
 
-It uses one call per competition to football-data.org, about 9 a run, and writes nothing if it fails. Without `--run` it only re-exports from a warehouse that already exists (`dbt/target/ubi_ludus.duckdb`). Add `--cache-dir .cache` to reuse answers for an hour while you experiment.
+It uses one call per competition to football-data.org, about 9 a run, and writes nothing if it fails; CBF takes two calls per competition and edition, and may fail without stopping the run. Without `--run` it only re-exports from a warehouse that already exists (`dbt/target/ubi_ludus.duckdb`). Add `--cache-dir .cache` to reuse answers for an hour while you experiment.
 
 See the site with that data:
 
@@ -100,6 +122,7 @@ The names are those of the tests in `dbt/tests/` and the `_*.yml` files next to 
 | Test | Stops the run? | What it means | Fix |
 | --- | --- | --- | --- |
 | `unmapped_teams_are_reported` | warns | a provider spells a club in a way `data/teams.yml` does not know; the match is **left out of the site** | add that spelling to the team's `aliases` in `data/teams.yml` (the warning prints it) |
+| `unmapped_broadcasters_are_reported` | warns | CBF names a broadcaster we cannot read; the match shows the others only | add the word to the list in `dbt/models/intermediate/int_provider_broadcasts.sql` (the warning prints it) |
 | `no_match_is_listed_twice` | warns | two matches of one competition with the same teams in the same order and kickoffs under a day apart: one match listed twice | usually two spellings of one club (an alias); the merge should have joined them |
 | `overrides_for_matches_we_no_longer_have` | warns | an override whose match is no longer in the data | delete the override: the match was played, or the provider changed its id |
 | `every_published_match_has_a_broadcast` | **stops** | a match has no broadcast at all, or lists the same broadcaster twice: a model upstream is broken | look at the last change to `dbt/models/` or to `data/rights/` |
@@ -137,7 +160,7 @@ To run dbt on its own, with the dates given by hand (instructions and an example
    ```
 
 4. **Clean up.** If it was in a commit: removing it in a new commit does not remove it from history, which is public. The old value is revoked, so history holding it is harmless; do not rewrite `main`. If it was in an issue or a comment, edit it out. GitHub's secret scanning and push protection, and the *Secret scan* check, are there to stop this before it happens: if one of them reported something, read it as an instruction.
-5. **Look for use you did not make.** The provider's dashboard (calls) and Brevo's statistics (e-mails sent) should match what you expect: one e-mail a day, nine calls a run.
+5. **Look for use you did not make.** The provider's dashboard (calls) and Brevo's statistics (e-mails sent) should match what you expect: one e-mail a day and one a week, nine calls a run to football-data.org.
 
 Logs cannot leak these by themselves: the pipeline replaces the value of anything named TOKEN, KEY, PASSWORD or SECRET in every log line, and GitHub masks secrets in its logs too.
 
@@ -146,6 +169,8 @@ Logs cannot leak these by themselves: the pipeline replaces the value of anythin
 **If football-data.org cuts a competition** (Libertadores is a paid tier there and works only by tolerance): the run keeps going, and that competition's matches stop. Set its entry in `config/competitions.yml` to `sources: []`. The site then lists it as "not covered yet" instead of hiding it.
 
 **If football-data.org is down for a while:** the daily run fails and the data published last stays up, getting older (the site says so after 36 hours). There is nothing to switch to today; wait, or add a provider (below). Do not turn off the "all providers must work" rule to force a run: it protects the site from a partial day.
+
+**If CBF refuses or changes its site** ([ADR-005](adr/ADR-005-read-cbf-detailed-tables.md)): the run stays green with a `Provider failed` warning, the Copa do Brasil leaves the site and the Série A shows "may carry" again. The log says what failed. If CBF asks us to stop, remove its `sources` entries from `config/competitions.yml`.
 
 **To add a provider:** write an adapter and register it, then list it in `config/competitions.yml` for the competitions it serves. [The providers' README](../src/ubi_ludus/pipeline/providers/README.md) has the steps and the rules (return the answers untouched, stay inside the limits, never log a key, never commit recorded data). Add the key as a secret and give it to the build step of `pipeline.yml`, and nowhere else. Check the provider's terms first, and from where it accepts calls: **API-Football suspended our account because GitHub's shared addresses look like abuse to it** ([ADR-003](adr/ADR-003-drop-api-football.md)). A provider that does not like shared addresses will fail the same way.
 
@@ -161,7 +186,7 @@ Logs cannot leak these by themselves: the pipeline replaces the value of anythin
 gh variable set EMAIL_ENABLED --body false
 ```
 
-The e-mail job then shows as skipped on the run page, and the site is still updated. To turn it back on:
+The e-mail job then shows as skipped on the run page, and the site is still updated. The [weekly summary](#the-weekly-summary-e-mail) is stopped by the same variable. To turn it back on:
 
 ```bash
 gh variable delete EMAIL_ENABLED
@@ -173,7 +198,7 @@ Other ways, for other needs:
 | --- | --- |
 | no e-mail on one manual run | start it with the box unticked, or `gh workflow run pipeline.yml -f send_email=false` |
 | no e-mail on days with nothing to list | already so: `email.quiet_days: skip` in `config/owner.yml` (use `note` for a short "no matches" message) |
-| the e-mail gone for good | set the variable as above, and later remove the `email` job and the four mail secrets in a pull request |
+| the e-mail gone for good | set the variable as above, and later remove the `email` job, `weekly-digest.yml` and the four mail secrets in a pull request |
 
 Do **not** disable it by deleting a secret: a missing secret fails the job on purpose, so the day it goes missing you hear about it, and it would open a failure issue every day.
 
@@ -292,10 +317,10 @@ engine and a device if you want): the pictures are in the artifact `layout-sweep
 `<state>-<width>.png`. On your machine, `UBI_LUDUS_SCREENSHOTS=pictures pytest
 tests/browser/test_layout_sweep.py` writes the same files.
 
-**Windows:** Playwright's WebKit on Windows is a different build from the one on the runner, and a
-few keyboard tests fail only there (the skip link, the focus walk, Escape in the first-run flow).
-The weekly run on GitHub is the reference; a red test on your machine only is not a bug until it is
-red there too.
+**Windows:** Playwright's WebKit on Windows is a different build from the one on the runner, and
+its keyboard is closer to Safari's: Tab leaves out a link without a `tabindex`, and a clicked button
+takes no focus. A keyboard test that is red only there can therefore be a real Safari bug, so find
+the cause before dismissing it.
 
 **What it cannot see:** the on-screen keyboard resizing the page and the address bar folding away
 are Safari behaviours that Playwright's WebKit does not reproduce, and there is no real device
@@ -333,6 +358,7 @@ gh workflow run pipeline.yml -f send_email=false    # a run by hand, without the
 gh workflow run pipeline.yml -f force_failure=true  # fail on purpose, to test the alert
 gh workflow run pipeline.yml -f simulate_outage=true -f send_email=false  # the outage drill, live
 gh workflow run watchdog.yml                        # keep-alive and freshness check by hand
+gh workflow run weekly-digest.yml                   # print the weekly summary, send nothing
 gh workflow list --all                              # are all schedules on?
 gh secret list                                      # names only, never values
 gh variable list                                    # EMAIL_ENABLED lives here

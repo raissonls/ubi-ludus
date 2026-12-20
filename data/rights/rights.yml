@@ -2,6 +2,8 @@
 # Checked against schemas/rights-config.schema.json and against the catalogue and
 # config/competitions.yml in CI. See data/rights/README.md for how to write a rule.
 #
+# Where CBF names the broadcasters of a match (ADR-005), its list replaces the rule for that match.
+#
 # POLICY (decided by the owner, 2026-11-02): a rule lists every broadcaster that MAY carry a
 # match of the competition, not only the ones that carry all of them. In 2026 almost no
 # competition has one broadcaster for every match; the home club or a per-round selection
@@ -144,23 +146,31 @@ rules:
     source: "Trivela, 21 Aug 2026"
     notes: "CazéTV holds the rights; Xsports shows three games a round on open TV. How many games CazéTV shows is not stated."
 
-# Competitions we looked into and could not cover. The site shows these matches as "Broadcast
-# not confirmed yet". A competition and season listed here must not also have a rule.
-not_covered:
   - competition_id: campeonato-paulista
     season: "2027"
-    reason: "The 2027 edition starts in January; no rights announcement found. In 2026 it was split between HBO Max/TNT Sports and other broadcasters."
-    checked_at: 2026-11-02
-
-  - competition_id: campeonato-carioca
-    season: "2027"
-    reason: "The 2027 edition starts in January; no reliable source on its broadcasters found."
-    checked_at: 2026-11-02
+    scope: all
+    broadcasters: [record, tnt-sports, hbo-max, cazetv]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "Rights agent, checked 2026-12-20. Lance!, 2025-11-01 (https://www.lance.com.br/lance-negocios/fpf-anuncia-transmissora-paulistao.html)"
+    notes: "Multi-year deal (to 2029 per Lance). Page is from Nov 2025; no 2027-specific page found. Quote copied from a fetch summary, so wording may differ slightly. Split between channels per match not checked."
 
   - competition_id: campeonato-mineiro
     season: "2027"
-    reason: "The 2027 edition starts in January; no reliable source on its broadcasters found."
-    checked_at: 2026-11-02
+    scope: all
+    broadcasters: [globo, ge-tv, sportv, premiere]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "Rights agent, checked 2026-12-20. Máquina do Esporte, 2026-12-18 (https://maquinadoesporte.com.br/?p=251706)"
+    notes: "Single source (Máquina do Esporte); no second confirmation found. Quote taken from a fetch summary, so exact wording is unverified. SporTV and Premiere show all Atlético-MG, Cruzeiro and América-MG games."
+
+# Competitions we looked into and could not cover. The site shows these matches as "Broadcast
+# not confirmed yet". A competition and season listed here must not also have a rule.
+not_covered:
+  - competition_id: campeonato-carioca
+    season: "2027"
+    reason: "One search found only 2026 and earlier Globo/FERJ/Brax deals. No announcement for 2027 was found."
+    checked_at: 2026-12-20
 
   - competition_id: campeonato-gaucho
     season: "2027"

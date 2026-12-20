@@ -10,6 +10,8 @@
 # colors     text and colours only, no crests or logos (PRD R5). They are the club's main and
 #            second colour as I know them (white counts); not taken from any provider. Review
 #            before the site relies on them.
+# state      Brazilian clubs only (two letters): CBF names each club's state, which tells apart two
+#            clubs with one name.
 # country    ISO 3166-1 alpha-2, or GB-ENG for England. Always in quotes: YAML reads a bare NO
 #            (Norway) as the boolean false.
 #
@@ -24,18 +26,21 @@ teams:
     short_name: "Flamengo"
     aliases: ["CR Flamengo"]
     country: "BR"
+    state: "RJ"
     colors: {primary: "#C52613", secondary: "#000000"}
   - id: palmeiras
     name: "Palmeiras"
     short_name: "Palmeiras"
     aliases: ["SE Palmeiras"]
     country: "BR"
+    state: "SP"
     colors: {primary: "#006437", secondary: "#FFFFFF"}
   - id: corinthians
     name: "Corinthians"
     short_name: "Corinthians"
     aliases: ["SC Corinthians Paulista"]
     country: "BR"
+    state: "SP"
     colors: {primary: "#000000", secondary: "#FFFFFF"}
     shirt: {primary: "#FFFFFF", secondary: "#000000"}
   - id: sao-paulo
@@ -43,6 +48,7 @@ teams:
     short_name: "São Paulo"
     aliases: ["São Paulo FC"]
     country: "BR"
+    state: "SP"
     colors: {primary: "#FE0000", secondary: "#000000"}
     shirt: {primary: "#FFFFFF", secondary: "#FE0000"}
   - id: santos
@@ -50,6 +56,7 @@ teams:
     short_name: "Santos"
     aliases: ["Santos FC"]
     country: "BR"
+    state: "SP"
     colors: {primary: "#000000", secondary: "#FFFFFF"}
     shirt: {primary: "#FFFFFF", secondary: "#000000"}
   - id: fluminense
@@ -57,18 +64,21 @@ teams:
     short_name: "Fluminense"
     aliases: ["Fluminense FC"]
     country: "BR"
+    state: "RJ"
     colors: {primary: "#9E1B32", secondary: "#00913C"}
   - id: botafogo
     name: "Botafogo"
     short_name: "Botafogo"
     aliases: ["Botafogo FR"]
     country: "BR"
+    state: "RJ"
     colors: {primary: "#000000", secondary: "#FFFFFF"}
   - id: vasco
     name: "Vasco da Gama"
     short_name: "Vasco"
     aliases: ["CR Vasco da Gama"]
     country: "BR"
+    state: "RJ"
     colors: {primary: "#000000", secondary: "#FFFFFF"}
     shirt: {primary: "#FFFFFF", secondary: "#000000"}
   - id: gremio
@@ -76,72 +86,84 @@ teams:
     short_name: "Grêmio"
     aliases: ["Grêmio FBPA"]
     country: "BR"
+    state: "RS"
     colors: {primary: "#0D80BF", secondary: "#000000"}
   - id: internacional
     name: "Internacional"
     short_name: "Internacional"
     aliases: ["SC Internacional"]
     country: "BR"
+    state: "RS"
     colors: {primary: "#E5050F", secondary: "#FFFFFF"}
   - id: cruzeiro
     name: "Cruzeiro"
     short_name: "Cruzeiro"
     aliases: ["Cruzeiro EC"]
     country: "BR"
+    state: "MG"
     colors: {primary: "#0033A0", secondary: "#FFFFFF"}
   - id: atletico-mineiro
     name: "Atlético Mineiro"
     short_name: "Atlético-MG"
     aliases: ["CA Mineiro", "Mineiro"]
     country: "BR"
+    state: "MG"
     colors: {primary: "#000000", secondary: "#FFFFFF"}
   - id: athletico-paranaense
     name: "Athletico Paranaense"
     short_name: "Athletico-PR"
     aliases: ["CA Paranaense", "Paranaense", "Atletico Paranaense"]
     country: "BR"
+    state: "PR"
     colors: {primary: "#C8102E", secondary: "#000000"}
   - id: bahia
     name: "Bahia"
     short_name: "Bahia"
     aliases: ["EC Bahia"]
     country: "BR"
+    state: "BA"
     colors: {primary: "#0057A8", secondary: "#E31B23"}
   - id: vitoria
     name: "Vitória"
     short_name: "Vitória"
     aliases: ["EC Vitória"]
     country: "BR"
+    state: "BA"
     colors: {primary: "#E2001A", secondary: "#000000"}
   - id: bragantino
     name: "Red Bull Bragantino"
     short_name: "Bragantino"
     aliases: ["RB Bragantino"]
     country: "BR"
+    state: "SP"
     colors: {primary: "#E30613", secondary: "#FFFFFF"}
   - id: mirassol
     name: "Mirassol"
     short_name: "Mirassol"
     aliases: ["Mirassol FC"]
     country: "BR"
+    state: "SP"
     colors: {primary: "#FFD500", secondary: "#00843D"}
   - id: coritiba
     name: "Coritiba"
     short_name: "Coritiba"
     aliases: ["Coritiba FBC"]
     country: "BR"
+    state: "PR"
     colors: {primary: "#00544E", secondary: "#FFFFFF"}
   - id: chapecoense
     name: "Chapecoense"
     short_name: "Chapecoense"
     aliases: ["Chapecoense AF", "Chapecoense-SC"]
     country: "BR"
+    state: "SC"
     colors: {primary: "#00A04A", secondary: "#FFFFFF"}
   - id: remo
     name: "Remo"
     short_name: "Remo"
     aliases: ["Clube do Remo"]
     country: "BR"
+    state: "PA"
     colors: {primary: "#002F6C", secondary: "#FFFFFF"}
 
   # --- Brazil: other clubs that play the cups (spellings are API-Football's; football-data.org's are added when seen) ---
@@ -150,54 +172,63 @@ teams:
     short_name: "Fortaleza"
     aliases: ["Fortaleza EC"]
     country: "BR"
+    state: "CE"
     colors: {primary: "#00539F", secondary: "#E4002B"}
   - id: ceara
     name: "Ceará"
     short_name: "Ceará"
     aliases: ["Ceará SC"]
     country: "BR"
+    state: "CE"
     colors: {primary: "#000000", secondary: "#FFFFFF"}
   - id: sport-recife
     name: "Sport Recife"
     short_name: "Sport"
     aliases: ["Sport Club do Recife"]
     country: "BR"
+    state: "PE"
     colors: {primary: "#E4002B", secondary: "#000000"}
   - id: juventude
     name: "Juventude"
     short_name: "Juventude"
     aliases: ["EC Juventude"]
     country: "BR"
+    state: "RS"
     colors: {primary: "#00843D", secondary: "#FFFFFF"}
   - id: goias
     name: "Goiás"
     short_name: "Goiás"
     aliases: ["Goiás EC"]
     country: "BR"
+    state: "GO"
     colors: {primary: "#00843D", secondary: "#FFFFFF"}
   - id: america-mineiro
     name: "América Mineiro"
     short_name: "América-MG"
-    aliases: ["América FC"]
+    aliases: ["América FC", "América"]
     country: "BR"
+    state: "MG"
     colors: {primary: "#00843D", secondary: "#000000"}
   - id: atletico-goianiense
     name: "Atlético Goianiense"
     short_name: "Atlético-GO"
     aliases: ["Atlético Clube Goianiense"]
     country: "BR"
+    state: "GO"
     colors: {primary: "#E4002B", secondary: "#000000"}
   - id: cuiaba
     name: "Cuiabá"
     short_name: "Cuiabá"
     aliases: ["Cuiabá EC"]
     country: "BR"
+    state: "MT"
     colors: {primary: "#00843D", secondary: "#FFD500"}
   - id: criciuma
     name: "Criciúma"
     short_name: "Criciúma"
     aliases: ["Criciúma EC"]
     country: "BR"
+    state: "SC"
     colors: {primary: "#FFD500", secondary: "#000000"}
 
   # --- South America: finalists of the 2026 Libertadores and the national team -------------------

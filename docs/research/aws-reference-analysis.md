@@ -1,11 +1,11 @@
 # AWS reference analysis: what to reuse, adapt, drop and create
 
 - **Date:** 2026-12-20
-- **Related:** #130 (AWS-02), [ADR-005](../adr/ADR-005-optional-back-end-on-aws.md), milestone M7
+- **Related:** #130 (AWS-02), [ADR-006](../adr/ADR-006-optional-back-end-on-aws.md), milestone M7
 
 The reference is a private project with a serverless back end on AWS and a shop front end. This page records **ideas**, in our own words. It contains none of its code or text, and it does not name it. Nothing from it is copied: whatever we build is written from scratch.
 
-**Read it with ADR-005 in mind.** The ADR recommends not adding a back end now. This analysis applies if the owner goes ahead.
+**Read it with ADR-006 in mind.** The ADR recommends not adding a back end now. This analysis applies if the owner goes ahead.
 
 **What was read** (read-only): the infrastructure documents; the Terraform modules for the HTTP API, functions and tables; the budget and firewall files; the plan workflow and the step names of the deploy workflow; the HTTP entry layer, one function with its factory and the base repository; and the file list. It was not a review of the whole project, and its front-end code and environment settings were not read. So "not there" below means "not seen".
 
@@ -19,7 +19,7 @@ The reference is a private project with a serverless back end on AWS and a shop 
 | English only | Code, documents, commits and API messages; the site shows Portuguese, chosen from an error code |
 | The repository and its Actions logs are public | No visitor data in a workflow, a log, a test or a fixture; no account identifier in a committed file |
 | Python 3.12, vanilla ES modules | No new language for the back end; the framework question is AWS-09 |
-| R$ 0 target ([ADR-005](../adr/ADR-005-optional-back-end-on-aws.md)) | Only the services listed there |
+| R$ 0 target ([ADR-006](../adr/ADR-006-optional-back-end-on-aws.md)) | Only the services listed there |
 
 ## 1. Reuse as an idea
 
@@ -38,7 +38,7 @@ Each of these is rewritten for Ubi Ludus in the issue named.
 | Deploy | Short-lived credentials from GitHub to AWS; a plan on every pull request that touches infrastructure; the apply uses the saved plan and the same tool version | Workflows of our own, actions pinned to commit SHAs | #133 |
 | Deploy | A script reads the plan and stops it when something important would be destroyed or replaced, unless approved on purpose | A short script over the plan's JSON, with tests | #133 |
 | Deploy | Smoke checks after the deploy | `/health` and one real read | #139 |
-| Cost controls | A monthly budget that warns on actual and on forecast spend, created by Terraform; an upper bound on the number of alarms | Ceiling and alerts of ADR-005; at most 10 alarms | #140 |
+| Cost controls | A monthly budget that warns on actual and on forecast spend, created by Terraform; an upper bound on the number of alarms | Ceiling and alerts of ADR-006; at most 10 alarms | #140 |
 | Logging, cost | Alarms for errors, throttling and 5xx, sent by e-mail | Same, in Terraform | #140 |
 | Data access, errors | A record of what was already sent, so a retry does not send it twice | Keyed by subscription, match and kind of notice, expiring by itself | #141 |
 
@@ -51,12 +51,12 @@ Each of these is rewritten for Ubi Ludus in the issue named.
 | Data access | Critical resources cannot be destroyed, everywhere | Deletion protection on in `prod`, off in `dev` | `dev` must be destroyable (AWS-04) |
 | Data access | Tests use fakes and an in-process mock of AWS | Fakes, plus the real adapter against a local DynamoDB container | AWS-07 asks for it |
 | Error and response format | A large handler with one branch per error type | A lookup table; only our own validation messages reach the caller, never the text of an unexpected exception | Less to maintain, nothing leaks |
-| Logging | Successful requests are logged only when switched on; a correlation id may come from the caller | Keep the switch; accept a caller's id only if it is short and well formed; the privacy rules of ADR-005 apply to every line | Privacy rules |
+| Logging | Successful requests are logged only when switched on; a correlation id may come from the caller | Keep the switch; accept a caller's id only if it is short and well formed; the privacy rules of ADR-006 apply to every line | Privacy rules |
 | CORS | Configured for its own clients | The site's origin only, `localhost` in `dev`, configured in one place (the API), not also in the functions | AWS-06 and AWS-08 |
 | Deploy | One large production workflow that also prepares data | Two small workflows (plan, apply); `dev` automatic, `prod` after approval; the plan on a pull request gets a read-only role that cannot apply | AWS-05 |
 | Deploy | The pipeline creates the state bucket if it is missing | Bootstrap run once by hand, documented | A pipeline that creates its own state can hide a mistake |
 | Rollback | A frontend release archive and plan guards | Functions: move a version alias back. Infrastructure: revert and apply. Frontend: Pages as today | AWS-11 |
-| Cost controls | A concurrency cap on chosen functions | Use it only if the account allows it; new accounts may not | ADR-005 |
+| Cost controls | A concurrency cap on chosen functions | Use it only if the account allows it; new accounts may not | ADR-006 |
 | Tests | Many tests that enforce project policies | The few that guard our promises: layer imports, CSP, "works without the API", no personal data in logs | Effort |
 
 Repository practices (issue and pull request templates, code owners, automatic dependency updates) were covered by the M6 review (#123 to #128).
@@ -104,7 +104,7 @@ What Ubi Ludus needs and the reference does not give.
 
 ## Decisions the owner still has to make
 
-1. Go ahead at all? See ADR-005; this page is only needed for option B.
+1. Go ahead at all? See ADR-006; this page is only needed for option B.
 2. Should the owner of the reference be told that a public repository describes, without naming it, the patterns learned from it? Recommendation: yes, and ask them to glance at this page before it is merged.
 3. If going ahead: are two environments (`dev` and `prod`) worth it for one person? Recommendation: yes, `dev` is destroyed when idle.
 4. If going ahead: one AWS account for Ubi Ludus inside a new organisation, or a standalone account (AWS-03)? Recommendation: standalone, so nothing links it to the reference.

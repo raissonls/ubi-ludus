@@ -1,0 +1,178 @@
+name: Update the rights table
+
+# The rights agent (agents/README.md). Once a week it looks for who shows the competitions whose
+# rule is ending or missing, and opens a pull request that the owner reads and merges, or not.
+#
+# Three parts, on purpose:
+#   1. plain code finds the gaps and writes the question;
+#   2. the agent searches the web and answers: no files, no shell, no write permission;
+#   3. plain code in another job, with no AI token, checks the answer against the cited pages and
+#      opens the pull request.
+#
+# Nothing to research, or a proposal still waiting for review: the agent does not run at all.
+# It needs the secret CLAUDE_CODE_OAUTH_TOKEN and stops quietly without it. The repository
+# variable RIGHTS_AGENT=false turns it off.
+on:
+  schedule:
+    - cron: "0 14 * * 4" # Thursday 14:00 UTC, after the weekly review
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "The model that does the research (to compare quality and usage)"
+        type: choice
+        options: [claude-sonnet-5-5, claude-haiku-5-5]
+        default: claude-sonnet-5-5
+
+# Nothing by default. Each job asks only for what it needs.
+permissions: {}
+
+concurrency:
+  group: update-rights
+  cancel-in-progress: false
+
+jobs:
+  research:
+    name: The agent looks for the missing rules
+    if: vars.RIGHTS_AGENT != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read # to see whether a proposal is already waiting
+    outputs:
+      gaps: ${{ steps.gaps.outputs.gaps }}
+      answer: ${{ steps.agent.outputs.structured_output }}
+      usage: ${{ steps.usage.outputs.usage }}
+    steps:
+      - name: Check that the agent has its token and nothing is waiting for review
+        id: ready
+        env:
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          waiting="$(gh pr list --state open --limit 100 --json headRefName,isCrossRepository \
+            --jq '[.[] | select((.isCrossRepository | not) and (.headRefName | startswith("agent/rights-")))] | length')"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Rights agent skipped::the secret CLAUDE_CODE_OAUTH_TOKEN is not set (agents/README.md)."
+          elif [ "$waiting" != "0" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Rights agent skipped::a proposal is still open for review."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: uv.lock
+
+      - name: Install
+        if: steps.ready.outputs.ready == 'true'
+        run: bash .github/install-locked.sh
+
+      - name: Find what is ending or missing
+        id: gaps
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          python -m ubi_ludus.agents.rights_update gaps >> "$GITHUB_OUTPUT"
+
+      # WebSearch and WebFetch, and no way to read a file: a page that gives it orders finds no
+      # token or anything else to send away.
+      - name: Ask the agent
+        id: agent
+        if: steps.gaps.outputs.count != '' && steps.gaps.outputs.count != '0'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }} # this job's own, read-only
+          prompt: ${{ steps.gaps.outputs.prompt }}
+          claude_args: |
+            --model ${{ inputs.model || 'claude-sonnet-5-5' }}
+            --max-turns 30
+            --permission-mode default
+            --allowedTools "WebSearch,WebFetch"
+            --disallowedTools "Bash,Read,Grep,Glob,Edit,Write,NotebookEdit,Task"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["rules","not_found"],"properties":{"rules":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["competition_id","season","broadcasters","valid_from","valid_to","sources","notes"],"properties":{"competition_id":{"type":"string"},"season":{"type":"string"},"broadcasters":{"type":"array","items":{"type":"string"}},"valid_from":{"type":"string"},"valid_to":{"type":"string"},"sources":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["url","publisher","published","quote"],"properties":{"url":{"type":"string"},"publisher":{"type":"string"},"published":{"type":"string"},"quote":{"type":"string"}}}},"notes":{"type":"string"}}}},"not_found":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["competition_id","season","reason"],"properties":{"competition_id":{"type":"string"},"season":{"type":"string"},"reason":{"type":"string"}}}}}}'
+
+      # The receipt of this run, also when the agent failed: a failed run uses the plan too.
+      - name: Record what the agent used
+        id: usage
+        if: always() && steps.agent.outcome != 'skipped'
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          line="$(python -m ubi_ludus.agents.diagnosis receipt --execution-file "$EXECUTION_FILE" --out receipt.json)"
+          echo "usage=$line" >> "$GITHUB_OUTPUT"
+          echo "$line" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the receipt for later reports
+        if: always() && steps.agent.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-receipt-rights-${{ github.run_id }}-${{ inputs.model || 'claude-sonnet-5-5' }}
+          path: receipt.json
+          retention-days: 90
+          if-no-files-found: ignore
+
+  propose:
+    name: Check the answer and open a pull request
+    needs: [research]
+    if: needs.research.outputs.answer != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the proposal's own branch
+      pull-requests: write # to open it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: uv.lock
+
+      - name: Install
+        run: bash .github/install-locked.sh
+
+      # The answer is model output: it is only ever read from the environment, never expanded
+      # into a command. This step holds no token of any kind.
+      - name: Check the answer against its sources
+        id: check
+        env:
+          GAPS: ${{ needs.research.outputs.gaps }}
+          ANSWER: ${{ needs.research.outputs.answer }}
+          USAGE: ${{ needs.research.outputs.usage }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python -m ubi_ludus.agents.rights_update propose --body "$RUNNER_TEMP/body.md" --run-url "$RUN_URL" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the pull request
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: agent/rights-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          title="data: rights rules proposed by the agent"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -m "$title" -- data/rights/rights.yml
+          gh auth setup-git
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"

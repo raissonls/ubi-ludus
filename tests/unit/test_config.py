@@ -32,16 +32,15 @@ def test_the_real_config_file_loads() -> None:
     by_id = {c.id: c for c in load_competitions()}
     assert by_id["brasileirao-serie-a"].coverage == "full"
     assert by_id["uefa-champions-league"].coverage == "full"
-    assert by_id["copa-do-brasil"].coverage == "none"  # API-Football was dropped (ADR-003)
+    assert by_id["copa-do-brasil"].coverage == "full"  # CBF's tables (ADR-005)
     assert by_id["eliminatorias-copa-do-mundo"].coverage == "none"
 
 
 def test_no_real_source_is_api_football_and_exactly_the_old_ones_are_not_covered() -> None:
     """ADR-003: its account was suspended from GitHub's shared IPs; the adapter is switched off."""
     real = load_competitions()
-    assert {s.provider for c in real for s in c.sources} == {"football-data"}
+    assert {s.provider for c in real for s in c.sources} == {"football-data", "cbf"}
     assert {c.id for c in real if c.coverage == "none"} == {
-        "copa-do-brasil",
         "campeonato-paulista",
         "campeonato-carioca",
         "campeonato-mineiro",

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 import time
 from collections.abc import Sequence
@@ -111,15 +112,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         network_calls = result.call_log.network_calls
         failed = result.failed_providers
-        if args.require_all_providers and failed:
-            for provider, reason in sorted(failed.items()):
+        blocking = result.blocking_failures
+        if os.environ.get("GITHUB_ACTIONS"):
+            for provider in sorted(failed.keys() - blocking.keys()):
+                # Publishing goes on, so the run stays green: say it where it is seen.
+                print(f"::warning title=Provider failed::{provider} failed, see the log")  # noqa: T201
+        if args.require_all_providers and blocking:
+            for provider, reason in sorted(blocking.items()):
                 print(f"error: provider {provider} failed: {reason}", file=sys.stderr)  # noqa: T201
             print(  # noqa: T201
                 "Nothing was written: the data published last stays as it is.", file=sys.stderr
             )
             event(
                 logger,
-                f"Run stopped, nothing written: {len(failed)} provider(s) failed",
+                f"Run stopped, nothing written: {len(blocking)} provider(s) failed",
                 "run_summary",
                 outcome="stopped",
                 failed_providers=failed,

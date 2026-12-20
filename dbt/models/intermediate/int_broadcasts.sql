@@ -1,10 +1,9 @@
 -- One row per match and broadcaster, with how sure we are (FR-12), and a single "unknown" row
 -- for a match nothing is known about (FR-13). An unknown row never names a broadcaster.
---   confirmed : the owner checked this match (an override)
+--   confirmed : the owner checked this match (an override), or CBF names who shows it
 --   rule      : from the rights table
 --   unknown   : nothing is known, so nothing is guessed. Also what a match becomes when overrides
 --               remove every broadcaster it had.
--- (Provider data could also confirm a broadcast, but no provider we use gives broadcasters.)
 with known as (
     -- Only matches we have: an override for one that is gone changes nothing.
     select

@@ -485,8 +485,10 @@ export function createOnboarding({ data, translator, preferences }) {
     document.getElementById('main')?.focus({ preventScroll: true });
   }
 
-  root.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+  // On the document, not on the flow: Safari gives no focus to a button that is clicked or
+  // tapped, so after picking a team the key is pressed on <body>.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !root.hidden) {
       event.preventDefault();
       finish(false);
     }

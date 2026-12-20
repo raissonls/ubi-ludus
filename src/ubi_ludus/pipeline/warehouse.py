@@ -78,7 +78,12 @@ def load_teams(con: duckdb.DuckDBPyConnection, path: Path) -> int:
     The defaults are filled in here so every later step can rely on both fields being there.
     """
     records = [
-        {**team, "kind": team.get("kind", "club"), "shirt": team.get("shirt", team["colors"])}
+        {
+            **team,
+            "kind": team.get("kind", "club"),
+            "shirt": team.get("shirt", team["colors"]),
+            "state": team.get("state"),
+        }
         for team in _records(read_yaml(path), "teams", path)
     ]
     return load_records(con, "raw_teams", records)

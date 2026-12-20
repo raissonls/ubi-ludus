@@ -27,6 +27,11 @@
       "pattern": "^[A-Z]{2}(-[A-Z]{3})?$",
       "description": "ISO 3166-1 alpha-2, for example BR, or GB-ENG."
     },
+    "state": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "A Brazilian club's state, for example SP. Tells apart clubs with the same name."
+    },
     "kind": {
       "enum": [
         "club",

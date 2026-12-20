@@ -294,8 +294,9 @@ def test_only_the_issue_jobs_can_write_issues_and_only_one_job_can_write_pages()
                 if level == "write":
                     writers.setdefault(scope, set()).add(f"{path.name}:{name}")
     assert writers == {
-        "contents": {"auto-merge.yml:merge"},  # merges Dependabot's updates, nothing else
-        "pull-requests": {"auto-merge.yml:merge"},
+        # auto-merge merges Dependabot's updates, nothing else; update-rights only proposes
+        "contents": {"auto-merge.yml:merge", "update-rights.yml:propose"},
+        "pull-requests": {"auto-merge.yml:merge", "update-rights.yml:propose"},
         "issues": {
             "browser-matrix.yml:tell-the-owner",
             "diagnose-failure.yml:comment",

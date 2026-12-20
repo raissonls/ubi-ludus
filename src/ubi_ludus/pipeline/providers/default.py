@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from ubi_ludus.pipeline.providers.api_football import ApiFootballAdapter
 from ubi_ludus.pipeline.providers.base import ProviderAdapter
 from ubi_ludus.pipeline.providers.cache import DEFAULT_TTL_SECONDS, ResponseCache
+from ubi_ludus.pipeline.providers.cbf import CbfAdapter
 from ubi_ludus.pipeline.providers.football_data import FootballDataAdapter
 from ubi_ludus.pipeline.providers.guard import CallBudget, CallLog, GuardedHttp, RateLimiter
 from ubi_ludus.pipeline.providers.http import HttpGet, urllib_get
@@ -31,6 +32,8 @@ class ProviderLimits:
 LIMITS = {
     "football-data": ProviderLimits(calls_per_minute=10, calls_per_run=40),
     "api-football": ProviderLimits(calls_per_minute=10, calls_per_run=10),
+    # CBF documents no limit: a polite one. A run is two calls a competition, four at New Year.
+    "cbf": ProviderLimits(calls_per_minute=10, calls_per_run=16),
 }
 
 
@@ -81,7 +84,12 @@ def default_registry(
         )
         return ApiFootballAdapter(http_get=guard, sleep=sleep, budget=budget)
 
+    def cbf() -> ProviderAdapter:
+        guard, _budget = guarded(CbfAdapter.name)
+        return CbfAdapter(http_get=guard)
+
     registry = AdapterRegistry()
     registry.register(ApiFootballAdapter.name, api_football)
+    registry.register(CbfAdapter.name, cbf)
     registry.register(FootballDataAdapter.name, football_data)
     return registry

@@ -16,7 +16,7 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: [undecided, mapped, unmapped, ambiguous]
+                values: [undecided, mapped, new, unmapped, ambiguous]
 
   - name: int_matches
     columns:
@@ -73,7 +73,7 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: [override, rights_rule]
+                values: [override, provider, rights_rule]
 
   - name: int_broadcasts
     description: Every match with its broadcasters and confidence, or one "unknown" row.
