@@ -74,7 +74,7 @@ def test_it_watches_real_workflows_and_only_their_failures_on_main() -> None:
 
 def test_without_a_token_nothing_runs() -> None:
     later = DIAGNOSE["steps"][1:]
-    assert all(step["if"] == "steps.ready.outputs.ready == 'true'" for step in later)
+    assert all(step["if"].endswith("steps.ready.outputs.ready == 'true'") for step in later)
 
 
 def test_the_instructions_exist_and_say_that_logs_are_not_orders() -> None:
@@ -223,3 +223,56 @@ def test_the_commands(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFix
 def test_a_command_that_fails_says_which() -> None:
     with pytest.raises(SystemExit, match="git rev-parse no-such"):
         diagnosis.run_command(["git", "rev-parse", "no-such-ref"])
+
+
+# --- what it used --------------------------------------------------------------------------------
+
+
+def execution(tmp_path: Path, **result: Any) -> Path:
+    path = tmp_path / "execution.json"
+    path.write_text(json.dumps([{"type": "system"}, {"type": "result", **result}]), "utf-8")
+    return path
+
+
+def test_the_receipt_adds_up_every_model_the_run_used(tmp_path: Path) -> None:
+    one = {"inputTokens": 100, "cacheReadInputTokens": 900, "outputTokens": 10}
+    path = execution(
+        tmp_path,
+        subtype="success",
+        num_turns=7,
+        duration_ms=40_400,
+        total_cost_usd=0.0213,
+        modelUsage={"claude-sonnet-5-5": one, "claude-haiku-5-5": one},
+    )
+    used = diagnosis.receipt(path)
+    assert used is not None
+    assert used["model"] == "claude-haiku-5-5, claude-sonnet-5-5"
+    assert (used["input_tokens"], used["cache_read_tokens"], used["output_tokens"]) == (
+        200,
+        1800,
+        20,
+    )
+    line = diagnosis.usage_line(used)
+    assert "7 turns, 2,000 tokens in (1,800 from cache), 20 out, 40 s" in line
+    assert "US$ 0.0213" in line
+    assert line in diagnosis.render(json.dumps(ANSWER), "u", line)
+
+
+def test_without_per_model_numbers_the_totals_are_used(tmp_path: Path) -> None:
+    used = diagnosis.receipt(execution(tmp_path, usage={"input_tokens": 5, "output_tokens": 2}))
+    assert used is not None
+    assert (used["model"], used["input_tokens"], used["output_tokens"]) == ("unknown", 5, 2)
+
+
+def test_a_run_that_left_nothing_says_so(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty = tmp_path / "none.json"
+    empty.write_text("[]", "utf-8")
+    assert diagnosis.receipt(empty) is None
+    out = tmp_path / "receipt.json"
+    assert diagnosis.main(["receipt", "--execution-file", "", "--out", str(out)]) == 0
+    assert "not recorded" in capsys.readouterr().out and not out.exists()
+    good = execution(tmp_path, num_turns=1)
+    assert diagnosis.main(["receipt", "--execution-file", str(good), "--out", str(out)]) == 0
+    assert json.loads(out.read_text("utf-8"))["turns"] == 1

@@ -21,6 +21,11 @@ on:
       run_id:
         description: "The number of the failed run to diagnose"
         required: true
+      model:
+        description: "The model that reads it (to compare quality and usage)"
+        type: choice
+        options: [claude-sonnet-5-5, claude-haiku-5-5]
+        default: claude-sonnet-5-5
 
 # Nothing by default. Each job asks only for what it needs.
 permissions: {}
@@ -47,6 +52,7 @@ jobs:
     outputs:
       diagnosis: ${{ steps.agent.outputs.structured_output }}
       workflow: ${{ steps.evidence.outputs.workflow }}
+      usage: ${{ steps.usage.outputs.usage }}
     steps:
       - name: Check that the agent has its token
         id: ready
@@ -86,12 +92,33 @@ jobs:
           github_token: ${{ github.token }} # this job's own, read-only
           prompt: Follow the instructions in agents/diagnose-failure.md.
           claude_args: |
-            --model claude-sonnet-5-5
+            --model ${{ inputs.model || 'claude-sonnet-5-5' }}
             --max-turns 30
             --permission-mode default
             --allowedTools "Read,Grep,Glob"
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task"
             --json-schema '{"type":"object","additionalProperties":false,"required":["summary","cause","evidence","confidence","suggested_fix","not_checked"],"properties":{"summary":{"type":"string"},"cause":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}},"confidence":{"type":"string","enum":["high","medium","low"]},"suggested_fix":{"type":"string"},"not_checked":{"type":"string"}}}'
+
+      # The receipt of this run, also when the agent failed: a failed run uses the plan too.
+      - name: Record what the agent used
+        id: usage
+        if: always() && steps.ready.outputs.ready == 'true'
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+          PYTHONPATH: src
+        run: |
+          line="$(python -m ubi_ludus.agents.diagnosis receipt --execution-file "$EXECUTION_FILE" --out receipt.json)"
+          echo "usage=$line" >> "$GITHUB_OUTPUT"
+          echo "$line" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the receipt for later reports
+        if: always() && steps.ready.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-receipt-${{ env.RUN_ID }}-${{ inputs.model || 'claude-sonnet-5-5' }}
+          path: receipt.json
+          retention-days: 90
+          if-no-files-found: ignore
 
   comment:
     name: Post the diagnosis
@@ -118,6 +145,7 @@ jobs:
       - name: Write the comment
         env:
           DIAGNOSIS: ${{ needs.diagnose.outputs.diagnosis }}
+          USAGE: ${{ needs.diagnose.outputs.usage }}
           PYTHONPATH: src
         run: |
           python -m ubi_ludus.agents.diagnosis render --run-url "$RUN_URL" > comment.md

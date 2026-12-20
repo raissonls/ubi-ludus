@@ -62,6 +62,20 @@ gh workflow run diagnose-failure.yml -f run_id=123456789
 
 To turn it off: `gh variable set DIAGNOSIS_AGENT --body false`.
 
+### What it uses
+
+Every run leaves a receipt: model, turns, tokens and time. It is on the run's summary page, at the
+foot of the comment, and in an artifact kept for 90 days. It does not say what share of your plan
+that was: the Claude app shows that.
+
+To compare a cheaper model on a failure whose cause you already know:
+
+```bash
+gh workflow run diagnose-failure.yml -f run_id=123456789 -f model=claude-haiku-5-5
+```
+
+Keep the cheaper one only if its diagnosis is as good.
+
 ### What can go wrong
 
 | Risk | What limits it |

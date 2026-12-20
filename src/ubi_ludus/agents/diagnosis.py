@@ -3,6 +3,7 @@
 The agent only reads files and answers. This module does the rest, the same way every time:
 
 ``collect``  before the agent: puts what it needs about a failed run into a folder.
+``receipt``  after the agent: what the run used (model, turns, tokens).
 ``render``   after the agent: turns its answer into the comment, and removes what must not be
              published.
 
@@ -11,6 +12,7 @@ Standard library only: the workflow runs it without installing anything.
 Usage (CI)::
 
     python -m ubi_ludus.agents.diagnosis collect --run-id <id> --out evidence
+    python -m ubi_ludus.agents.diagnosis receipt --execution-file <file> --out receipt.json
     DIAGNOSIS='<json>' python -m ubi_ludus.agents.diagnosis render --run-url <url>
 """
 
@@ -203,7 +205,55 @@ def safe(text: object) -> str:
     return clean[:MAX_FIELD]
 
 
-def render(answer: str, run_url: str) -> str:
+TOKENS = {
+    "input_tokens": ("inputTokens", "input_tokens"),
+    "cache_write_tokens": ("cacheCreationInputTokens", "cache_creation_input_tokens"),
+    "cache_read_tokens": ("cacheReadInputTokens", "cache_read_input_tokens"),
+    "output_tokens": ("outputTokens", "output_tokens"),
+}
+
+
+def receipt(execution: Path) -> dict[str, Any] | None:
+    """What a run of the agent used, from the file the action leaves. None if there is none.
+
+    ``modelUsage`` is per model and covers every call; ``usage`` is the fallback."""
+    if not execution.is_file():
+        return None
+    messages = json.loads(execution.read_text(encoding="utf-8"))
+    results = [m for m in messages if m.get("type") == "result"]
+    if not results:
+        return None
+    last = results[-1]
+    models: dict[str, Any] = last.get("modelUsage") or {}
+    used: dict[str, Any] = {
+        "model": ", ".join(sorted(models)) or "unknown",
+        "outcome": last.get("subtype", "unknown"),
+        "turns": last.get("num_turns", 0),
+        "seconds": round(last.get("duration_ms", 0) / 1000),
+        "api_price_usd": round(last.get("total_cost_usd", 0), 4),
+    }
+    for ours, (per_model, total) in TOKENS.items():
+        used[ours] = (
+            sum(m.get(per_model, 0) for m in models.values())
+            if models
+            else (last.get("usage") or {}).get(total, 0)
+        )
+    return used
+
+
+def usage_line(used: dict[str, Any] | None) -> str:
+    if used is None:
+        return "Usage: not recorded (the agent left no execution file)."
+    read = used["input_tokens"] + used["cache_write_tokens"] + used["cache_read_tokens"]
+    return (
+        f"Usage: {used['model']}, {used['turns']} turns, {read:,} tokens in "
+        f"({used['cache_read_tokens']:,} from cache), {used['output_tokens']:,} out, "
+        f"{used['seconds']} s, {used['outcome']}. At API prices: US$ {used['api_price_usd']:.4f} "
+        "(taken from the subscription's limit, not billed)."
+    )
+
+
+def render(answer: str, run_url: str, usage: str = "") -> str:
     """The issue comment, from the agent's structured answer."""
     data = json.loads(answer)
     proof = "\n".join(f"- {safe(item)}" for item in data["evidence"][:10])
@@ -215,7 +265,8 @@ def render(answer: str, run_url: str) -> str:
         f"**Suggested fix:** {safe(data['suggested_fix'])}\n\n"
         f"**Not checked:** {safe(data['not_checked'])}\n\n"
         f"<sub>About [this run]({run_url}). Written by an AI agent that read its logs "
-        f"(agents/README.md): check it before acting.</sub>\n"
+        f"(agents/README.md): check it before acting."
+        f"{'<br>' + safe(usage) if usage else ''}</sub>\n"
     )
 
 
@@ -225,13 +276,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     gather = commands.add_parser("collect")
     gather.add_argument("--run-id", type=int, required=True)
     gather.add_argument("--out", type=Path, required=True)
+    record = commands.add_parser("receipt")
+    record.add_argument("--execution-file", type=Path, required=True)
+    record.add_argument("--out", type=Path, required=True)
     post = commands.add_parser("render")
     post.add_argument("--run-url", required=True)
     args = parser.parse_args(argv)
     if args.command == "collect":
         print(f"workflow={collect(args.run_id, args.out)}")
+    elif args.command == "receipt":
+        used = receipt(args.execution_file)
+        if used is not None:
+            args.out.write_text(json.dumps(used, indent=2) + "\n", encoding="utf-8")
+        print(usage_line(used))
     else:
-        print(render(os.environ["DIAGNOSIS"], args.run_url))
+        print(render(os.environ["DIAGNOSIS"], args.run_url, os.environ.get("USAGE", "")))
     return 0
 
 
