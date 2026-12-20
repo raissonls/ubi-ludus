@@ -276,3 +276,14 @@ def test_a_run_that_left_nothing_says_so(
     good = execution(tmp_path, num_turns=1)
     assert diagnosis.main(["receipt", "--execution-file", str(good), "--out", str(out)]) == 0
     assert json.loads(out.read_text("utf-8"))["turns"] == 1
+
+
+def test_a_refused_request_says_why_on_one_line_without_secrets(tmp_path: Path) -> None:
+    path = execution(
+        tmp_path, subtype="success", is_error=True, result="API Error: 401\nsk-ant-oat01-abc"
+    )
+    used = diagnosis.receipt(path)
+    assert used is not None
+    assert (used["outcome"], used["error"]) == ("error", "API Error: 401 (removed)")
+    line = diagnosis.usage_line(used)
+    assert line.endswith("Error: API Error: 401 (removed)") and "\n" not in line

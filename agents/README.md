@@ -49,6 +49,11 @@ claude setup-token
 gh secret set CLAUDE_CODE_OAUTH_TOKEN
 ```
 
+The repository only runs the actions it allows (*Settings, Actions, General*). This agent needs
+`anthropics/claude-code-action` and `oven-sh/setup-bun`, which the first one calls, each at the
+exact commit that the workflow and the action name. After moving to a newer version, allow the new
+commits, or the run ends with `startup_failure`.
+
 The first prints a token. The second asks for it: paste it there, never in a file, an issue or a
 chat. Without the secret the workflow says so and stops.
 

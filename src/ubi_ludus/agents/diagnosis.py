@@ -232,6 +232,10 @@ def receipt(execution: Path) -> dict[str, Any] | None:
         "seconds": round(last.get("duration_ms", 0) / 1000),
         "api_price_usd": round(last.get("total_cost_usd", 0), 4),
     }
+    if last.get("is_error"):  # the action hides the message: without it nothing can be fixed
+        used["outcome"] = "error"
+        message = " ".join(str(last.get("result") or "no message").split())
+        used["error"] = safe(message)[:300]
     for ours, (per_model, total) in TOKENS.items():
         used[ours] = (
             sum(m.get(per_model, 0) for m in models.values())
@@ -250,6 +254,7 @@ def usage_line(used: dict[str, Any] | None) -> str:
         f"({used['cache_read_tokens']:,} from cache), {used['output_tokens']:,} out, "
         f"{used['seconds']} s, {used['outcome']}. At API prices: US$ {used['api_price_usd']:.4f} "
         "(taken from the subscription's limit, not billed)."
+        + (f" Error: {used['error']}" if "error" in used else "")
     )
 
 
