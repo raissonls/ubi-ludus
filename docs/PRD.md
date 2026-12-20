@@ -52,7 +52,7 @@ The product starts as a personal tool, but the repository and the website are pu
 - Live scores, lineups, statistics, predictions or betting odds.
 - Sports other than football (soccer).
 - Native mobile apps.
-- Scraping content behind paywalls or logins.
+- Scraping content behind paywalls or logins (and any other website without its own decision: [ADR-005](adr/ADR-005-read-cbf-detailed-tables.md) allows CBF's detailed tables).
 - Using club crests or other trademarked artwork (see [Risks](#12-risks-and-mitigations)).
 - Monetisation.
 
@@ -125,6 +125,7 @@ Priorities use MoSCoW: **M**ust, **S**hould, **C**ould. Every requirement has an
 | FR-33 | C | Installable PWA with offline cache of the last data. | Passes PWA installability checks. |
 | FR-34 | M | Competitions with a short data horizon are labeled so the visitor knows data is only available until tomorrow, and never looks like "no matches". | Matches and views of those competitions show the notice (for example "Data for this competition is available only until tomorrow"). The label is driven by the competition's configured horizon. Covered by a test. |
 | FR-35 | S | Links out from a match: a Google search for it (where the score is) and the live streams of each YouTube channel that may carry it. Plain links: the site fetches nothing from either. | A card links to a search for its two teams and day; a match still to watch also links to its YouTube channels. Nothing about the visitor is in a link. Covered by a test. |
+| FR-36 | M | Read CBF's detailed tables ([ADR-005](adr/ADR-005-read-cbf-detailed-tables.md)): the Copa do Brasil's matches, and who broadcasts each match of it and of the Série A. | A match CBF names broadcasters for shows exactly those, as `confirmed` (an override still wins); when CBF cannot be read, the daily publish still goes out. Covered by tests. |
 
 #### Experience principles (what "really nice to use" means)
 
@@ -276,7 +277,7 @@ Success measurement (14 days) runs Dec 21 – Jan 3; Phase 1 closure review is J
 | R1 | No free provider covers all competitions (especially state championships, Copa do Brasil, South American cups). | High | High | M0 spike decides coverage up front. Provider adapters allow combining sources. Uncovered competitions are shown as "not covered" rather than hidden. Option of curated calendars maintained as YAML. |
 | R2 | Provider terms may forbid republishing raw data on a public site. | Medium | High | Read terms in M0. Publish only the minimum derived fields, attribute the source, and prefer providers that allow it. Fall back to curated data where not allowed. |
 | R3 | Broadcast rights change mid-season and individual matches move. | High | Medium | Confidence levels, overrides, weekly review report, visible "report an error" link. Expectation set in the UI and README. |
-| R4 | Scraping guide sites could breach their terms or break without notice. | Medium | Medium | Phase 1 does **not** scrape. Secondary sources only feed human-reviewed proposals (FR-15). |
+| R4 | Scraping sites could breach their terms or break without notice. | Medium | Medium | No scraping except CBF's detailed tables, accepted by the owner ([ADR-005](adr/ADR-005-read-cbf-detailed-tables.md)). Secondary sources only feed human-reviewed proposals (FR-15). |
 | R5 | Club names, crests and competition logos are trademarked. | Medium | Medium | Text and colours only in Phase 1. Revisit with legal advice in Phase 2. |
 | R6 | Scheduled workflows are delayed or disabled by GitHub (up to a delay at peak times; disabled after 60 days of repo inactivity). | Medium | Medium | 30-minute tolerance in targets, keep-alive job (FR-52), failure alerts (FR-51). |
 | R7 | Leaking secrets in a public repository. | Low | High | Secrets only in GitHub Secrets, pre-commit and CI secret scanning, no secrets in logs, least-privilege tokens. |

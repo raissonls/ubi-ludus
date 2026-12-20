@@ -111,7 +111,7 @@ def test_colours_are_two_hex_values_and_clubs_carry_no_crest_or_logo_fields(
 ) -> None:
     for team in teams:
         required = {"id", "name", "short_name", "aliases", "country", "colors"}
-        assert required <= set(team) <= required | {"kind", "shirt"}  # no crest, no logo
+        assert required <= set(team) <= required | {"kind", "shirt", "state"}  # no crest, no logo
         assert set(team["colors"]) == {"primary", "secondary"}
         assert team.get("kind", "club") in {"club", "national"}
         assert set(team.get("shirt", team["colors"])) == {"primary", "secondary"}

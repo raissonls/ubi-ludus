@@ -179,9 +179,14 @@ class SilentAdapter(ProviderAdapter):
         return []
 
 
+class SilentCbfAdapter(SilentAdapter):
+    name: ClassVar[str] = "cbf"
+
+
 def fixture_registry() -> AdapterRegistry:
-    """Both providers of the real config, answering from the fixtures: no network, no keys."""
+    """The providers of the real config, answering from the fixtures: no network, no keys."""
     registry = AdapterRegistry()
     registry.register(FixtureAdapter.name, FixtureAdapter)
     registry.register(SilentAdapter.name, SilentAdapter)
+    registry.register(SilentCbfAdapter.name, SilentCbfAdapter)
     return registry

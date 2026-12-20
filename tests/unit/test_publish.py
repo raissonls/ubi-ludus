@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -404,3 +405,17 @@ def test_a_file_that_fails_its_schema_ends_the_run_with_a_message_and_a_log_line
     assert "kickoff is not a UTC time" in captured.err
     [summary] = [e for e in events(captured.err) if e.get("event") == "run_summary"]
     assert summary["outcome"] == "failed" and "schema" in summary["message"]
+
+
+def test_an_optional_provider_that_fails_does_not_hold_back_the_publish(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = replace(
+        failed_run(tmp_path / "w.duckdb"),
+        outcomes=(FetchOutcome("cbf", (), "CBF answered HTTP 403", optional=True),),
+    )
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    written = command(monkeypatch, result)
+    assert publish.main(["--run", "--require-all-providers", "--out", str(tmp_path)]) == 0
+    assert written == ["published"]
+    assert "::warning title=Provider failed::cbf" in capsys.readouterr().out

@@ -13,9 +13,10 @@ select
     home.team_id as home_team_id,
     away.team_id as away_team_id,
     m.status,
+    m.transmission,
     (
-        home.resolution in ('mapped', 'undecided')
-        and away.resolution in ('mapped', 'undecided')
+        home.resolution in ('mapped', 'new', 'undecided')
+        and away.resolution in ('mapped', 'new', 'undecided')
     ) as teams_resolved
 from {{ ref('int_matches_normalised') }} as m
 inner join {{ ref('int_match_sides') }} as home

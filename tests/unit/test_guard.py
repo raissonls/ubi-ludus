@@ -550,4 +550,5 @@ def test_the_documented_limits_are_ten_calls_a_minute() -> None:
     assert {name: limit.calls_per_minute for name, limit in LIMITS.items()} == {
         "football-data": 10,
         "api-football": 10,
+        "cbf": 10,
     }

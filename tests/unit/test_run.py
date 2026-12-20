@@ -91,11 +91,14 @@ def test_with_no_data_from_any_provider_the_run_stops_and_says_why(tmp_path: Pat
     class FailingApiFootball(Broken):
         name = "api-football"
 
+    class FailingCbf(Broken):
+        name = "cbf"
+
     with pytest.raises(PipelineError, match="No provider gave any data") as caught:
         build_warehouse(
             tmp_path / "w.duckdb",
             now=NOW,
-            registry=registry_of(FailingFootballData, FailingApiFootball),
+            registry=registry_of(FailingFootballData, FailingApiFootball, FailingCbf),
             teams_path=TEAMS,
             rights=rights_with(),
         )

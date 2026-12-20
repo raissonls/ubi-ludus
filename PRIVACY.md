@@ -24,7 +24,7 @@ The teams you follow, the services you have and whether you hide the matches you
 
 ## Data from other sources
 
-Match data comes from [football-data.org](https://www.football-data.org/). The site shows only what it needs (team names, competition, kickoff time, status and where it is shown). Team crests and logos are not used.
+Match data comes from [football-data.org](https://www.football-data.org/) and, for Brazil's national competitions, from [CBF](https://www.cbf.com.br/)'s detailed tables, which also say who broadcasts each match. The site shows only what it needs (team names, competition, kickoff time, status and where it is shown). Team crests and logos are not used.
 
 ## Brazil's LGPD
 

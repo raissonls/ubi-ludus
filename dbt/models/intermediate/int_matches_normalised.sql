@@ -4,3 +4,5 @@
 select 1 as provider_rank, 'football-data' as provider, * from {{ ref('stg_football_data_matches') }}
 union all by name
 select 2 as provider_rank, 'api-football' as provider, * from {{ ref('stg_api_football_matches') }}
+union all by name
+select 3 as provider_rank, 'cbf' as provider, * from {{ ref('stg_cbf_matches') }}

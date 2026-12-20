@@ -77,7 +77,7 @@ Run the whole thing (fetches, runs `dbt build`, exports and checks the five file
 python -m ubi_ludus.pipeline.publish --run --require-all-providers --out site/data
 ```
 
-It uses one call per competition to football-data.org, about 9 a run, and writes nothing if it fails. Without `--run` it only re-exports from a warehouse that already exists (`dbt/target/ubi_ludus.duckdb`). Add `--cache-dir .cache` to reuse answers for an hour while you experiment.
+It uses one call per competition to football-data.org, about 9 a run, and writes nothing if it fails; CBF takes two calls per competition and edition, and may fail without stopping the run. Without `--run` it only re-exports from a warehouse that already exists (`dbt/target/ubi_ludus.duckdb`). Add `--cache-dir .cache` to reuse answers for an hour while you experiment.
 
 See the site with that data:
 
@@ -100,6 +100,7 @@ The names are those of the tests in `dbt/tests/` and the `_*.yml` files next to 
 | Test | Stops the run? | What it means | Fix |
 | --- | --- | --- | --- |
 | `unmapped_teams_are_reported` | warns | a provider spells a club in a way `data/teams.yml` does not know; the match is **left out of the site** | add that spelling to the team's `aliases` in `data/teams.yml` (the warning prints it) |
+| `unmapped_broadcasters_are_reported` | warns | CBF names a broadcaster we cannot read; the match shows the others only | add the word to the list in `dbt/models/intermediate/int_provider_broadcasts.sql` (the warning prints it) |
 | `no_match_is_listed_twice` | warns | two matches of one competition with the same teams in the same order and kickoffs under a day apart: one match listed twice | usually two spellings of one club (an alias); the merge should have joined them |
 | `overrides_for_matches_we_no_longer_have` | warns | an override whose match is no longer in the data | delete the override: the match was played, or the provider changed its id |
 | `every_published_match_has_a_broadcast` | **stops** | a match has no broadcast at all, or lists the same broadcaster twice: a model upstream is broken | look at the last change to `dbt/models/` or to `data/rights/` |
@@ -137,7 +138,7 @@ To run dbt on its own, with the dates given by hand (instructions and an example
    ```
 
 4. **Clean up.** If it was in a commit: removing it in a new commit does not remove it from history, which is public. The old value is revoked, so history holding it is harmless; do not rewrite `main`. If it was in an issue or a comment, edit it out. GitHub's secret scanning and push protection, and the *Secret scan* check, are there to stop this before it happens: if one of them reported something, read it as an instruction.
-5. **Look for use you did not make.** The provider's dashboard (calls) and Brevo's statistics (e-mails sent) should match what you expect: one e-mail a day, nine calls a run.
+5. **Look for use you did not make.** The provider's dashboard (calls) and Brevo's statistics (e-mails sent) should match what you expect: one e-mail a day, nine calls a run to football-data.org.
 
 Logs cannot leak these by themselves: the pipeline replaces the value of anything named TOKEN, KEY, PASSWORD or SECRET in every log line, and GitHub masks secrets in its logs too.
 
@@ -146,6 +147,8 @@ Logs cannot leak these by themselves: the pipeline replaces the value of anythin
 **If football-data.org cuts a competition** (Libertadores is a paid tier there and works only by tolerance): the run keeps going, and that competition's matches stop. Set its entry in `config/competitions.yml` to `sources: []`. The site then lists it as "not covered yet" instead of hiding it.
 
 **If football-data.org is down for a while:** the daily run fails and the data published last stays up, getting older (the site says so after 36 hours). There is nothing to switch to today; wait, or add a provider (below). Do not turn off the "all providers must work" rule to force a run: it protects the site from a partial day.
+
+**If CBF refuses or changes its site** ([ADR-005](adr/ADR-005-read-cbf-detailed-tables.md)): the run stays green with a `Provider failed` warning, the Copa do Brasil leaves the site and the Série A shows "may carry" again. The log says what failed. If CBF asks us to stop, remove its `sources` entries from `config/competitions.yml`.
 
 **To add a provider:** write an adapter and register it, then list it in `config/competitions.yml` for the competitions it serves. [The providers' README](../src/ubi_ludus/pipeline/providers/README.md) has the steps and the rules (return the answers untouched, stay inside the limits, never log a key, never commit recorded data). Add the key as a secret and give it to the build step of `pipeline.yml`, and nowhere else. Check the provider's terms first, and from where it accepts calls: **API-Football suspended our account because GitHub's shared addresses look like abuse to it** ([ADR-003](adr/ADR-003-drop-api-football.md)). A provider that does not like shared addresses will fail the same way.
 

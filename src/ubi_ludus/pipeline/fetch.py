@@ -25,6 +25,8 @@ class FetchOutcome:
     provider: str
     responses: tuple[RawResponse, ...]
     error: str | None = None
+    optional: bool = False
+    """The provider says its failure should not hold back the publish."""
 
 
 def plan_fetches(competitions: Sequence[CompetitionConfig], today: date) -> list[FetchRequest]:
@@ -62,12 +64,14 @@ def fetch_all(
     outcomes: list[FetchOutcome] = []
     try:
         for request in requests:
+            optional = False
             try:
                 # Building the adapter can fail too, for example when its API key is not set.
                 adapter = registry.create(request.provider)
+                optional = adapter.optional
                 responses = adapter.fetch(request)
             except ProviderError as exc:
-                outcomes.append(FetchOutcome(request.provider, (), str(exc)))
+                outcomes.append(FetchOutcome(request.provider, (), str(exc), optional))
             else:
                 outcomes.append(FetchOutcome(request.provider, tuple(responses)))
     finally:
