@@ -92,6 +92,12 @@
       "rule": "pela tabela de direitos"
     },
     "watch": "Onde assistir",
+    "links": {
+      "search": "Ver no Google",
+      "score": "Ver placar no Google",
+      "live": "Lives: {name}",
+      "forMatch": "de {teams}"
+    },
     "more": "+{count}",
     "less": "menos",
     "moreLabel": {

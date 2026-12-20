@@ -124,6 +124,7 @@ Priorities use MoSCoW: **M**ust, **S**hould, **C**ould. Every requirement has an
 | FR-32 | M | Clear, graceful states for loading, offline, empty data and errors. | Each state has a designed screen and a test. |
 | FR-33 | C | Installable PWA with offline cache of the last data. | Passes PWA installability checks. |
 | FR-34 | M | Competitions with a short data horizon are labeled so the visitor knows data is only available until tomorrow, and never looks like "no matches". | Matches and views of those competitions show the notice (for example "Data for this competition is available only until tomorrow"). The label is driven by the competition's configured horizon. Covered by a test. |
+| FR-35 | S | Links out from a match: a Google search for it (where the score is) and the live streams of each YouTube channel that may carry it. Plain links: the site fetches nothing from either. | A card links to a search for its two teams and day; a match still to watch also links to its YouTube channels. Nothing about the visitor is in a link. Covered by a test. |
 
 #### Experience principles (what "really nice to use" means)
 

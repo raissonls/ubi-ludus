@@ -165,6 +165,30 @@ def test_a_team_not_decided_yet_says_so(browser: Browser, origin: str) -> None:
         )
 
 
+# --- links out (FR-35) ----------------------------------------------------------------------------
+
+
+def test_a_card_links_to_a_search_for_the_match_and_to_its_youtube_channels(
+    browser: Browser, origin: str
+) -> None:
+    for current in visit(browser, origin, path=GALLERY):
+        page = current.page
+        mixed = card(page, "scheduled-mixed")
+        search = mixed.locator(".match-card__link--search")
+        assert "Ver no Google de Palmeiras x Flamengo" in (search.text_content() or "")
+        assert (search.get_attribute("href") or "").startswith(
+            "https://www.google.com/search?q=Palmeiras"
+        )
+        lives = mixed.locator(".match-card__link--live")
+        assert lives.get_attribute("href") == "https://www.youtube.com/@CazeTV/streams"
+        assert "Lives: CazéTV" in (lives.text_content() or "")
+        # Played: nothing left to watch, and the search is where the score is.
+        finished = card(page, "finished").locator(".match-card__link")
+        assert finished.count() == 1
+        assert "Ver placar no Google" in (finished.text_content() or "")
+        assert card(page, "teams-not-decided").locator(".match-card__link").count() == 0
+
+
 # --- how sure we are (FR-12, FR-13) -------------------------------------------------------------
 
 

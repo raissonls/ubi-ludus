@@ -33,6 +33,12 @@ const formatters = {
     minute: '2-digit',
     hourCycle: 'h23',
   }),
+  numericDate: new Intl.DateTimeFormat(LOCALE, {
+    timeZone: TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }),
   dayKey: new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE,
     year: 'numeric',
@@ -57,6 +63,11 @@ export function formatDate(value) {
 /** "14 de nov." for a UTC instant: short, for a small card. */
 export function formatDayMonth(value) {
   return formatters.dayMonth.format(toDate(value));
+}
+
+/** "14/11/2026". */
+export function formatNumericDate(value) {
+  return formatters.numericDate.format(toDate(value));
 }
 
 /** "16:00". */

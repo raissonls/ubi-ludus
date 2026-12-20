@@ -119,6 +119,55 @@ export function renderWatch(model, translator, cardId) {
   return el('div', { class: 'match-card__watch' }, children);
 }
 
+/** A link out of the site, with what a screen reader needs to tell it from the next card's. */
+function actionLink(href, className, label, context) {
+  return el('a', { class: className, href, rel: 'noopener noreferrer' }, [
+    label,
+    el('span', { class: 'visually-hidden', text: ` ${context}` }),
+  ]);
+}
+
+/**
+ * The row under a card: the channels' live streams and the calendar while there is still something
+ * to watch, the search for the match in every state (that is where the score is), and the report.
+ */
+function renderActions(model, teams, { translator, reportHref, onCalendar }) {
+  const actions = model.liveLinks.map((link) =>
+    actionLink(
+      link.url,
+      'match-card__link match-card__link--live',
+      translator.t('card.links.live', { name: link.name }),
+      translator.t('card.links.forMatch', { teams }),
+    ),
+  );
+  if (model.searchUrl) {
+    const played = model.state === 'live' || model.state === 'finished';
+    actions.push(
+      actionLink(
+        model.searchUrl,
+        'match-card__link match-card__link--search',
+        translator.t(played ? 'card.links.score' : 'card.links.search'),
+        translator.t('card.links.forMatch', { teams }),
+      ),
+    );
+  }
+  if (!model.showBroadcasts) return actions;
+  if (onCalendar) {
+    const add = el('button', { type: 'button', class: 'match-card__calendar' }, [
+      translator.t('calendar.add'),
+      el('span', { class: 'visually-hidden', text: ` ${translator.t('calendar.addFor', { teams })}` }),
+    ]);
+    add.addEventListener('click', onCalendar);
+    actions.push(add);
+  }
+  if (reportHref) {
+    actions.push(
+      actionLink(reportHref, 'match-card__report', translator.t('report.link'), translator.t('report.linkFor', { teams })),
+    );
+  }
+  return actions;
+}
+
 /**
  * One card, as a list item.
  *
@@ -164,27 +213,9 @@ export function renderMatchCard(
     card.append(el('p', { class: 'match-card__horizon', text: translator.t('horizon.card') }));
   }
   if (model.showBroadcasts) card.append(renderWatch(model, translator, cardId));
-  if (model.showBroadcasts && (reportHref || onCalendar)) {
-    const teams = title.textContent.replace(/\s+/g, ' ').trim();
-    const actions = el('div', { class: 'match-card__actions' });
-    if (onCalendar) {
-      const add = el('button', { type: 'button', class: 'match-card__calendar' }, [
-        translator.t('calendar.add'),
-        el('span', { class: 'visually-hidden', text: ` ${translator.t('calendar.addFor', { teams })}` }),
-      ]);
-      add.addEventListener('click', onCalendar);
-      actions.append(add);
-    }
-    if (reportHref) {
-      actions.append(
-        el('a', { class: 'match-card__report', href: reportHref, rel: 'noopener noreferrer' }, [
-          translator.t('report.link'),
-          el('span', { class: 'visually-hidden', text: ` ${translator.t('report.linkFor', { teams })}` }),
-        ]),
-      );
-    }
-    card.append(actions);
-  }
+  const teams = title.textContent.replace(/\s+/g, ' ').trim();
+  const actions = renderActions(model, teams, { translator, reportHref, onCalendar });
+  if (actions.length > 0) card.append(el('div', { class: 'match-card__actions' }, actions));
   if (accentTeam) setAccent(card, accentTeam);
   return card;
 }
