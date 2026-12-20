@@ -287,3 +287,10 @@ def test_a_refused_request_says_why_on_one_line_without_secrets(tmp_path: Path) 
     assert (used["outcome"], used["error"]) == ("error", "API Error: 401 (removed)")
     line = diagnosis.usage_line(used)
     assert line.endswith("Error: API Error: 401 (removed)") and "\n" not in line
+
+
+def test_a_run_that_gave_up_keeps_the_reason(tmp_path: Path) -> None:
+    path = execution(tmp_path, subtype="error_max_structured_output_retries", is_error=True)
+    used = diagnosis.receipt(path)
+    assert used is not None
+    assert used["outcome"] == "error_max_structured_output_retries"

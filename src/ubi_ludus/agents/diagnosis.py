@@ -233,7 +233,8 @@ def receipt(execution: Path) -> dict[str, Any] | None:
         "api_price_usd": round(last.get("total_cost_usd", 0), 4),
     }
     if last.get("is_error"):  # the action hides the message: without it nothing can be fixed
-        used["outcome"] = "error"
+        if used["outcome"] == "success":  # a refused request is still labelled success
+            used["outcome"] = "error"
         message = " ".join(str(last.get("result") or "no message").split())
         used["error"] = safe(message)[:300]
     for ours, (per_model, total) in TOKENS.items():
