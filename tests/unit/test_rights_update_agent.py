@@ -96,11 +96,15 @@ def test_a_rule_about_to_end_asks_for_the_next_season(rights_dir: Path) -> None:
     assert first.first_day == "2027-07-01" and "ends on 2027-06-30" in first.why
 
 
-def test_with_the_real_table_the_2027_state_championships_are_asked() -> None:
+def test_with_the_real_table_every_gap_is_well_formed() -> None:
+    # Not a list of competitions: the agent exists to fill the table, so which gaps remain changes
+    # with every rule it adds, and a test that named them would fail the day it did its job.
     gaps = agent.find_gaps(load_rights(), TODAY)
-    assert {g.competition_id for g in gaps} == {
-        f"campeonato-{state}" for state in ("paulista", "carioca", "mineiro", "gaucho")
-    }
+    assert len(gaps) <= agent.MAX_GAPS
+    assert len({(g.competition_id, g.season) for g in gaps}) == len(gaps)
+    for gap in gaps:
+        assert gap.why
+        date.fromisoformat(gap.first_day)
 
 
 def test_seasons() -> None:
