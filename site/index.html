@@ -26,7 +26,8 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main" data-i18n="skip.toContent"></a>
+  <!-- tabindex: by default Safari's Tab leaves links out; this keeps the skip link in. -->
+  <a class="skip-link" href="#main" tabindex="0" data-i18n="skip.toContent"></a>
 
   <header class="site-header">
     <div class="container">

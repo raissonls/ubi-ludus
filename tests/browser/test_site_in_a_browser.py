@@ -74,6 +74,8 @@ def test_the_skip_link_is_first_in_the_tab_order_and_moves_focus_to_the_content(
 ) -> None:
     for current in visit(browser, origin):
         page = current.page
+        # Safari's Tab leaves a link out unless it has a tabindex; only WebKit would show it.
+        assert page.locator(".skip-link").get_attribute("tabindex") == "0"
         page.keyboard.press("Tab")
         assert page.evaluate("document.activeElement.className") == "skip-link"
         page.keyboard.press("Enter")

@@ -316,10 +316,10 @@ engine and a device if you want): the pictures are in the artifact `layout-sweep
 `<state>-<width>.png`. On your machine, `UBI_LUDUS_SCREENSHOTS=pictures pytest
 tests/browser/test_layout_sweep.py` writes the same files.
 
-**Windows:** Playwright's WebKit on Windows is a different build from the one on the runner, and a
-few keyboard tests fail only there (the skip link, the focus walk, Escape in the first-run flow).
-The weekly run on GitHub is the reference; a red test on your machine only is not a bug until it is
-red there too.
+**Windows:** Playwright's WebKit on Windows is a different build from the one on the runner, and
+its keyboard is closer to Safari's: Tab leaves out a link without a `tabindex`, and a clicked button
+takes no focus. A keyboard test that is red only there can therefore be a real Safari bug, so find
+the cause before dismissing it.
 
 **What it cannot see:** the on-screen keyboard resizing the page and the address bar folding away
 are Safari behaviours that Playwright's WebKit does not reproduce, and there is no real device
