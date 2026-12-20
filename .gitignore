@@ -20,3 +20,8 @@ dbt/dbt_packages/
 dbt/.user.yml
 site/data/
 email-preview/
+
+# what the diagnosis agent gathers (agents/README.md)
+/evidence/
+/comment.md
+/receipt.json

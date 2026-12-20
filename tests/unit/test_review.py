@@ -1,7 +1,8 @@
 """The weekly review report, from a warehouse built on the fixtures."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
+from typing import Self
 
 import pytest
 from dbt_helpers import (
@@ -184,6 +185,15 @@ def test_the_command_writes_the_report_from_an_existing_warehouse(
 ) -> None:
     monkeypatch.setattr(review, "load_rights", lambda: RIGHTS)
     monkeypatch.setattr(review, "load_owner", lambda rights: OWNER)
+
+    class TheDayOfTheFixtures(datetime):
+        """The fixture matches have fixed dates: with the real clock they end up in the past."""
+
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> Self:
+            return cls.fromtimestamp(NOW.timestamp(), tz)
+
+    monkeypatch.setattr(review, "datetime", TheDayOfTheFixtures)
     out = tmp_path / "report.md"
 
     assert review.main(["--database", str(built.database), "--out", str(out)]) == 0

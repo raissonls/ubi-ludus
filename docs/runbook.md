@@ -99,6 +99,7 @@ To run dbt on its own, with the dates given by hand (instructions and an example
 | `FOOTBALL_DATA_TOKEN` | the football-data.org API token | football-data.org, in your account: get a new token and make sure the old one no longer works (look at their account page or write to them: I have not tried it) |
 | `SMTP_PASSWORD` (and `SMTP_USER`) | Brevo's SMTP key and login | Brevo, *SMTP & API*, *SMTP keys*: delete the key, generate a new one. The login rarely changes. |
 | `EMAIL_FROM`, `EMAIL_TO` | addresses, private but not credentials | nothing to revoke. If one leaked, you can only change the address (a new verified sender in Brevo, or another inbox). |
+| `CLAUDE_CODE_OAUTH_TOKEN` | the token that lets the diagnosis agent use your Claude subscription | Anthropic: end the Claude Code authorisation in your claude.ai account settings (I have not tried it), then `claude setup-token` for a new one |
 | your GitHub login | access to the repository | change the password, check *Settings, Security log*, and remove tokens you do not recognise (the two-factor setting stays on) |
 
 1. **Revoke** it at the provider, as in the table. From this moment the leaked value is useless.
@@ -279,6 +280,12 @@ red there too.
 **What it cannot see:** the on-screen keyboard resizing the page and the address bar folding away
 are Safari behaviours that Playwright's WebKit does not reproduce, and there is no real device
 here. The screen-reader pass on an iPhone stays by hand ([the usability kit](usability/README.md)).
+
+## The diagnosis on a failure issue
+
+When a scheduled run fails, an AI agent comments on the failure's issue with the likely cause. It
+is a starting point, not a verdict: check its evidence before changing anything. How to set it up,
+run it by hand, turn it off and judge it is in [agents/README.md](../agents/README.md).
 
 ## Why a pull request did not run the browser tests
 
