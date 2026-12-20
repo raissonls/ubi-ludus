@@ -74,7 +74,7 @@ The site promises to work in the browsers listed in [docs/browser-support.md](..
 
 ## Data attribution
 
-The footer shows "Football data provided by the Football-Data.org API" exactly as football-data.org's terms require, and credits no other provider, because there is none (API-Football is not used, see [ADR-003](../docs/adr/ADR-003-drop-api-football.md)). See [the provider comparison](../docs/research/provider-comparison.md).
+The footer shows "Football data provided by the Football-Data.org API" exactly as football-data.org's terms require, and credits CBF for Brazil's national tables ([ADR-005](../docs/adr/ADR-005-read-cbf-detailed-tables.md)). No other provider is credited, because there is none (API-Football is not used, see [ADR-003](../docs/adr/ADR-003-drop-api-football.md)). See [the provider comparison](../docs/research/provider-comparison.md).
 
 ## My teams (in the settings panel)
 
@@ -155,7 +155,7 @@ The data is published once a day, so it can say "scheduled" for a match that is 
 
 ## Competitions not covered yet (PRD risk R1)
 - A competition with no data source at all (`sources: []` in `config/competitions.yml`, published as `coverage: "none"`) is listed under the matches as a closed `<details>`: "8 competições ainda sem dados", and when opened, the names and a line saying that this does not mean there are no matches. So a missing competition is never read as "no matches".
-- Today that is Copa do Brasil, Copa Sul-Americana, the state championships, the World Cup qualifiers and the national-team friendlies, since API-Football is not used ([ADR-003](../docs/adr/ADR-003-drop-api-football.md)). The page learns it from the data, not from a list in the code, so adding a source for one of them removes it from the list.
+- Today that is Copa Sul-Americana, the state championships, the World Cup qualifiers and the national-team friendlies, since API-Football is not used ([ADR-003](../docs/adr/ADR-003-drop-api-football.md)). The page learns it from the data, not from a list in the code, so adding a source for one of them removes it from the list.
 - Keyboard and screen readers: it is a native `<details>`, so Enter and Space open it and the list is announced as a list. Shown once, even when a filter or a quiet day leaves no matches.
 - Code: `uncoveredCompetitions()` in `js/horizon.js` (pure) and `showUncovered()` in `matches-view.js`. Tests: `site/test/horizon.test.js` and `tests/browser/test_horizon.py`.
 

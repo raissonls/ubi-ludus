@@ -23,13 +23,16 @@ competitions:
     type: league
     sources:
       - {provider: football-data, provider_id: BSA, horizon_days: 14}
+      # Who broadcasts each match (ADR-005). football-data.org's copy of the match is published.
+      - {provider: cbf, provider_id: campeonato-brasileiro/serie-a, horizon_days: 14}
       # was also: {provider: api-football, provider_id: 71, horizon_days: 1}
 
   - id: copa-do-brasil
     name: Copa do Brasil
     country_or_region: Brasil
     type: cup
-    sources: []
+    sources:
+      - {provider: cbf, provider_id: copa-do-brasil/masculino, horizon_days: 14}
     # was: {provider: api-football, provider_id: 73, horizon_days: 1}
 
   - id: campeonato-paulista

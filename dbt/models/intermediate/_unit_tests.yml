@@ -112,6 +112,8 @@ unit_tests:
       lists, confirmed; remove takes a broadcaster out and leaves the rest as rule.
     model: int_resolved_broadcasts
     given:
+      - input: ref('int_provider_broadcasts')
+        rows: []
       - input: ref('int_rule_broadcasts')
         rows:
           - {match_id: untouched, broadcaster_id: globo}
@@ -144,6 +146,8 @@ unit_tests:
     description: A match with no rule can still be given broadcasters by an override.
     model: int_resolved_broadcasts
     given:
+      - input: ref('int_provider_broadcasts')
+        rows: []
       - input: ref('int_rule_broadcasts')
         rows:
           - {match_id: other, broadcaster_id: globo}
@@ -161,6 +165,8 @@ unit_tests:
     description: The owner checked the match and agrees with the rule. It is no longer just a rule.
     model: int_resolved_broadcasts
     given:
+      - input: ref('int_provider_broadcasts')
+        rows: []
       - input: ref('int_rule_broadcasts')
         rows:
           - {match_id: m, broadcaster_id: globo}
@@ -181,6 +187,8 @@ unit_tests:
       are not merged: the later one wipes the earlier (list several broadcasters in one replace).
     model: int_resolved_broadcasts
     given:
+      - input: ref('int_provider_broadcasts')
+        rows: []
       - input: ref('int_rule_broadcasts')
         rows:
           - {match_id: replace-then-add, broadcaster_id: globo}
@@ -216,6 +224,8 @@ unit_tests:
       wins even if it is written first. On the same day the one written later wins.
     model: int_resolved_broadcasts
     given:
+      - input: ref('int_provider_broadcasts')
+        rows: []
       - input: ref('int_rule_broadcasts')
         rows:
           - {match_id: newer-written-first, broadcaster_id: globo}
@@ -239,6 +249,8 @@ unit_tests:
     description: The model returns no row for the match; int_broadcasts then gives it its `unknown`.
     model: int_resolved_broadcasts
     given:
+      - input: ref('int_provider_broadcasts')
+        rows: []
       - input: ref('int_rule_broadcasts')
         rows:
           - {match_id: m, broadcaster_id: globo}

@@ -2,6 +2,8 @@
 # Checked against schemas/rights-config.schema.json and against the catalogue and
 # config/competitions.yml in CI. See data/rights/README.md for how to write a rule.
 #
+# Where CBF names the broadcasters of a match (ADR-005), its list replaces the rule for that match.
+#
 # POLICY (decided by the owner, 2026-11-02): a rule lists every broadcaster that MAY carry a
 # match of the competition, not only the ones that carry all of them. In 2026 almost no
 # competition has one broadcaster for every match; the home club or a per-round selection

@@ -64,6 +64,10 @@ class ProviderAdapter(ABC):
     name: ClassVar[str]
     """Matches the ``provider`` value used in ``config/competitions.yml``."""
 
+    optional: ClassVar[bool] = False
+    """An optional provider that fails never holds back the daily publish: what it gives is
+    missing for a day instead (ADR-005)."""
+
     @abstractmethod
     def fetch(self, request: FetchRequest) -> list[RawResponse]:
         """Fetch what the request asks for.
