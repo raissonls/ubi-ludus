@@ -25,6 +25,15 @@ rules:
     source: "Lance, 28 Jan 2026, 'Onde assistir ao Brasileirão 2026' (lance.com.br); Meio & Mensagem, Jan 2026"
     notes: "Two blocs (Libra, FFU); the home club decides (Lei do Mandante). Globo has both: TV Globo (one game a round), SporTV, Premiere (nearly every game), Globoplay, ge tv. Per FFU round, Record and CazéTV share one game and Prime Video has one exclusive game."
 
+  - competition_id: brasileirao-serie-a
+    season: "2027"
+    scope: all
+    broadcasters: [globo, sportv, premiere, globoplay, ge-tv, record, cazetv, prime-video]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "Checked 2026-12-20. Lance, 12 Aug 2025: Record and CazéTV renewed to 2029, Globo's Libra deal has the same term (https://www.lance.com.br/lance-negocios/cazetv-e-record-renovam-contrato-de-transmissao-do-brasileirao-em-acordo-bilionario.html); Máquina do Esporte, 5 Nov 2024: Prime Video 2025 to 2029 (https://maquinadoesporte.com.br/midia/amazon-prime-video-confirma-transimssao-de-brasileirao-2025-com-pacote-da-lfu/)"
+    notes: "Multi-year deals; no official announcement of the 2027 grid was found. Same broadcasters as 2026. For ge tv in 2027 the only source naming it is Wikipedia (https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2027_-_S%C3%A9rie_A); it is Globo's channel, covered by Globo's deal."
+
   - competition_id: copa-do-brasil
     season: "2026"
     scope: all
@@ -33,6 +42,15 @@ rules:
     valid_to: 2026-12-31
     source: "Match guides for the 2026 round of 16 (Máquina do Esporte, MKT Esportivo, Aug 2026); no official list found"
     notes: "Globo holds the rights; the broadcaster varies by match. Prime Video carries some games, a few exclusively. The final is on 6 Dec 2026, its broadcaster not announced."
+
+  - competition_id: copa-do-brasil
+    season: "2027"
+    scope: all
+    broadcasters: [globo, sportv, premiere, ge-tv, espn, disney-plus, prime-video, cbf-tv]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "CBF (official), 16 Dec 2026, checked 2026-12-20 (https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-copa-brasil-masculino/a/cbf-divulga-tabela-detalhada-da-primeira-fase-da-copa-do-brasil-2027)"
+    notes: "Rights 2027 to 2030. Prime Video from the fifth phase. CBF TV shows the matches the holders do not pick. CBF does not name Globoplay, so it is left out."
 
   # --- South America ----------------------------------------------------------------------------
   - competition_id: copa-libertadores
@@ -44,6 +62,15 @@ rules:
     source: "Meio & Mensagem, 8 Apr 2026, 'Onde assistir: Conmebol Libertadores e Sul-Americana 2026'"
     notes: "Globo shows one game a round from the round of 16 (and a regional selection in the groups, free). ESPN, Disney+ and Paramount+ share the rest. 2027 onwards: Globo on open TV and ESPN on pay TV (Conmebol, announced 2026)."
 
+  - competition_id: copa-libertadores
+    season: "2027"
+    scope: all
+    broadcasters: [globo, ge-tv, espn, disney-plus, sportv, paramount-plus]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "Checked 2026-12-20. Exame, 12 Oct 2026: Globo, ge tv, ESPN, SporTV, Paramount+ (https://exame.com/esporte/sportv-e-paramount-garantem-o-ultimo-pacote-de-direitos-e-transmitirao-libertadores-ate-2030/); ESPN, 12 Dec 2025: ESPN and Disney+ 2027 to 2030 (https://espndeportes.espn.com/futbol/copa-libertadores/nota/_/id/16075920/conmebol-extendio-espn-derechos-libertadores-sudamericana-hasta-2030)"
+    notes: "CONMEBOL's own announcement could not be read (the site refused the request). No source names Globoplay for 2027, so it is left out."
+
   - competition_id: copa-sul-americana
     season: "2026"
     scope: all
@@ -52,6 +79,15 @@ rules:
     valid_to: 2026-12-31
     source: "Meio & Mensagem, 8 Apr 2026, 'Onde assistir: Conmebol Libertadores e Sul-Americana 2026'"
     notes: "SBT shows one game a round on open TV; ESPN, Disney+ and Paramount+ share the rest. From 2027 SBT leaves and TNT Sports takes the open window on YouTube."
+
+  - competition_id: copa-sul-americana
+    season: "2027"
+    scope: all
+    broadcasters: [tnt-sports-youtube, espn, disney-plus]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "Checked 2026-12-20. CNN Brasil, 10 Dec 2025: TNT Sports on YouTube and ESPN, 2027 to 2030 (https://www.cnnbrasil.com.br/esportes/futebol/futebol-internacional/saiba-quem-transmitira-libertadores-sul-americana-e-recopa-de-2027-a-2030/); ESPN, 12 Dec 2025: ESPN and Disney+ (https://espndeportes.espn.com/futbol/copa-libertadores/nota/_/id/16075920/conmebol-extendio-espn-derechos-libertadores-sudamericana-hasta-2030)"
+    notes: "TNT Sports shows one match a round free on YouTube; the sources name no TNT pay channel. SBT leaves, and Paramount+ withdrew from this one (O Planeta TV, 11 Dec 2025). CONMEBOL's own announcement could not be read."
 
   # --- Europe -----------------------------------------------------------------------------------
   - competition_id: uefa-champions-league
