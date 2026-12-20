@@ -1,6 +1,6 @@
 # ADR-005: Whether to add a back end, for what, and under which rules
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-20, option A: stay static. The AWS work is postponed, not cancelled.
 - **Date:** 2026-12-20
 - **Related:** #129 (AWS-01), milestone M7, PRD goal G3, sections 3.2, 8, 13 and 17, [ADR-001](ADR-001-architecture.md), [reference analysis](../research/aws-reference-analysis.md), #46, #44, #47, #42, #137 (AWS-09, front-end framework, to be ADR-006)
 
@@ -29,9 +29,9 @@ No new capability with a known need was found. The site has no analytics, so the
 
 ## Decision
 
-Proposed, for the owner to accept or change:
+Accepted by the owner on 2026-12-20, who does not want to take the cost and security risks of an AWS account now:
 
-1. **Stay static for now** (option A) and do the calendar feed as the answer to #46. M7 stops after AWS-02 (#130).
+1. **Stay static for now** (option A). M7 stops after AWS-02 (#130); AWS-03 to AWS-13 stay open but are not planned. The calendar feed as the answer to #46 is still a candidate, not yet decided.
 2. **Reopen** when a real need appears: visitors ask for push notifications, or the feed proves too slow or too hard to set up; or the owner decides to go ahead for the learning value.
 3. **If the owner goes ahead**, it is option B, the first capability is **web push for followed teams** (#46 without e-mail: kickoff reminder and change of time or broadcaster), and the rules below apply from the first resource.
 
