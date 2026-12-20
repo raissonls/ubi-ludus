@@ -2,6 +2,7 @@
 // sure we are of a broadcaster (FR-12, FR-13) can be tested without a browser.
 
 import { isShortHorizon } from './horizon.js';
+import { channelLiveLinks, searchUrl } from './match-links.js';
 
 /** The states of a match, as the pipeline publishes them. */
 export const STATES = ['scheduled', 'live', 'finished', 'postponed', 'cancelled', 'rescheduled'];
@@ -107,13 +108,18 @@ export function describeMatch(match, data, { accessible = null } = {}) {
   const confidence = summariseConfidence(broadcasts);
   const showBroadcasts = WATCHABLE.has(state);
   const badges = describeBadges(broadcasts, data.broadcastersById, accessible);
+  const home = side(match.home_team_id, data);
+  const away = side(match.away_team_id, data);
   return {
     id: match.id,
     state,
     kickoff: match.kickoff_utc,
     rescheduledAt: match.rescheduled_at ?? null,
-    home: side(match.home_team_id, data),
-    away: side(match.away_team_id, data),
+    home,
+    away,
+    // The full names search better than the short ones on the card ("Barça").
+    searchUrl: searchUrl(home.team?.name, away.team?.name, match.kickoff_utc),
+    liveLinks: showBroadcasts ? channelLiveLinks(badges, data.broadcastersById) : [],
     competition: competition ? competition.name : match.competition_id,
     // The card of a match still to come in a competition we only know until tomorrow says so (FR-34).
     shortHorizon: showBroadcasts && isShortHorizon(competition),
