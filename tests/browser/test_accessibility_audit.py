@@ -177,7 +177,7 @@ def walk(page: Page) -> list[dict[str, Any]]:
     stops: list[dict[str, Any]] = []
     for _ in range(MAX_STOPS):
         page.keyboard.press("Tab")
-        settle(page)  # a skip link slides in: measure it where it comes to rest
+        settle(page)  # measure it where it comes to rest, scrolled to and slid in
         found = page.evaluate(DESCRIBE_FOCUSED)
         if found is None:
             return stops  # the focus left the page: it was not trapped
@@ -198,7 +198,14 @@ def apply_css(page: Page, css: str) -> None:
 
 
 def settle(page: Page) -> None:
-    """Wait for the skip link's and the cards' short transitions and entrances to end."""
+    """Wait for the page to come to rest: what Tab focused scrolled into view, and the skip link's
+    and the cards' short transitions and entrances ended.
+
+    WebKit scrolls to the focused element a moment after the key press, not during it. Measured
+    before that, the element is still off screen or under something. Two animation frames are one
+    full rendering update, so the scroll is done (and any transition it starts has begun).
+    """
+    page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
     page.evaluate(
         "Promise.allSettled(document.getAnimations()"
         ".filter((a) => a.effect.getComputedTiming().iterations !== Infinity)"
