@@ -41,6 +41,9 @@ CI = ROOT / ".github" / "workflows" / "ci.yml"
         ("tests/unit/test_rights.py", False, True),
         ("tests/fixtures/football_data/matches.json", False, True),
         ("pyproject.toml", True, True),  # the dependencies are shared
+        ("uv.lock", True, True),
+        (".github/uv-requirements.txt", True, True),
+        (".github/install-locked.sh", True, True),
         (".github/workflows/ci.yml", True, True),  # the workflow itself is the thing under test
         (".pre-commit-config.yaml", True, True),
     ],
@@ -194,6 +197,9 @@ def test_the_workflow_asks_the_rules_and_a_missing_answer_runs_the_part() -> Non
     decide = next(step for step in steps if step.get("id") == "areas")
     assert "ubi_ludus.quality.changes --base" in decide["run"]
     assert "--all" in decide["run"] and "set -o pipefail" in decide["run"]
+    # A dependency update runs everything, also one that only touches files with no slow part.
+    assert '[[ "$BRANCH" != dependabot/* ]]' in decide["run"]
+    assert decide["env"]["BRANCH"] == "${{ github.head_ref }}"
     browser = next(step for step in steps if "playwright install" in step.get("run", ""))
     assert browser["if"].startswith("steps.areas.outputs.browser != 'false'")
     tests = next(step for step in steps if step.get("name", "").startswith("Tests"))

@@ -1,0 +1,63 @@
+name: Merge Dependabot updates
+
+# The owner lets dependency updates merge without their review when every test passes; any other
+# change still needs their word. This runs after CI finishes on a Dependabot branch and merges the
+# pull request if src/ubi_ludus/quality/automerge.py finds nothing against it. Branch protection
+# checks the two required checks again at the merge.
+#
+# It runs from main, never from the pull request, and runs none of the pull request's code.
+# Set the repository variable DEPENDABOT_AUTOMERGE=false to switch it off (docs/runbook.md).
+on:
+  workflow_run:
+    workflows: ["CI"] # both required checks are jobs of this workflow
+    types: [completed]
+
+# Nothing by default. Each job asks only for what it needs.
+permissions: {}
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge a Dependabot update
+    if: >-
+      vars.DEPENDABOT_AUTOMERGE != 'false' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to merge
+      pull-requests: write # to merge
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      TESTED: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Merge it if it is only a dependency update
+        run: |
+          set -euo pipefail
+          number="$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number // empty')"
+          if [ -z "$number" ]; then
+            echo "No open pull request for $BRANCH."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/pulls/$number" > pr.json
+          gh api --paginate --slurp "repos/$GH_REPO/pulls/$number/commits" > commits.json
+          gh api --paginate --slurp "repos/$GH_REPO/pulls/$number/files" > files.json
+          decision="$(PYTHONPATH=src python3 -m ubi_ludus.quality.automerge \
+            --head "$TESTED" --pr pr.json --commits commits.json --files files.json 2> reason.txt)"
+          echo "Pull request $number: $(cat reason.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$decision" = "merge=true" ]; then
+            # Only the commit that was tested: a push made in the meantime stops the merge.
+            gh pr merge "$number" --squash --match-head-commit "$TESTED"
+          fi

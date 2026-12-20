@@ -12,6 +12,7 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | A provider is down, cut a competition or suspended you | [Switching provider](#switching-provider) |
 | You want the e-mail to stop | [Disabling the e-mail](#disabling-the-e-mail) |
 | The site shows something wrong that was just published | [Rolling back the site](#rolling-back-the-site) |
+| A Dependabot pull request is open, or `pip-audit` is red | [Dependency updates](#dependency-updates) |
 | It is Thursday | [The weekly routine](#the-weekly-routine) |
 
 ## What runs, and where
@@ -38,10 +39,29 @@ About 30 minutes, on Thursday after the review issue appears:
    - *Rules that ended without a replacement*: a competition has lost its rule.
    Open a pull request with the change. `pytest tests/unit/test_rights.py` checks it and prints every problem at once. The next daily run publishes it.
 3. **The audit (10 min).** After the matches are played, pick at least **10 matches of your teams** and check each one's broadcaster on the official source (club, league or broadcaster page) against what the site said. Write the result in `docs/audits/YYYY-MM-DD.md` (a table to copy is in [docs/audits](audits/README.md)): match, what the site said, what was true, right or wrong. The target is at least **85% right** (PRD S1). A wrong one is either an override (this week) or a rule that needs changing (note it).
-4. **Dependabot (3 min).** Merge the pull requests it opened once their checks are green. Read what the update says if it is more than a patch number.
+4. **Dependabot (3 min).** Python updates merge themselves ([Dependency updates](#dependency-updates)). Look at what is still open: a red check, or an update of GitHub Actions, which is yours to merge once green.
 5. **The e-mail (1 min).** Did the morning e-mail arrive, and not in spam? If the site and the e-mail disagree, the site is right.
 
 Once a month, also: re-read the providers' terms before any change that could affect them (ads, paid features, crests; see the [provider comparison](research/provider-comparison.md)), and check that GitHub still lists all your scheduled workflows as active: `gh workflow list --all`.
+
+## Dependency updates
+
+The exact version and hash of every Python package is in `uv.lock`. Every workflow installs from it with [`.github/install-locked.sh`](../.github/install-locked.sh), which refuses a file whose hash does not match. `pyproject.toml` still holds the ranges.
+
+**What happens by itself.** On Mondays Dependabot opens pull requests for releases at least a week old (a security fix does not wait). CI runs everything on them, slow parts included. When it passes, [`auto-merge.yml`](../.github/workflows/auto-merge.yml) merges a pull request that Dependabot opened, with only its own signed commits, touching only `uv.lock`, `pyproject.toml` or `.github/uv-requirements.txt`. Anything else stays open for you; the run of *Merge Dependabot updates* says why.
+
+| What you see | What to do |
+| --- | --- |
+| A Python update with a red check | The new version breaks something. Fix it on your own branch (the Dependabot branch merges without you only while every commit is Dependabot's), or close it. |
+| An update of GitHub Actions | Yours to merge. CI does not run the other workflows, so a green check says little: read what changed. |
+| `anthropics/claude-code-action` update, red | The repository allows that action at one commit. First change it in *Settings, Actions, General*, then `ALLOWED_CLAUDE_ACTION` in `tests/unit/test_dependencies.py`. |
+| `pip-audit` red on any pull request | A locked version has a known vulnerability. Dependabot normally opens the fix; or run `uv lock --upgrade-package NAME`. If there is no fix and it does not affect us, add `--ignore-vuln ID` to the `pip-audit` step, with the reason. |
+
+**To switch the merging off:** `gh variable set DEPENDABOT_AUTOMERGE --body false` (and `--body true` to switch it on again). To hold one pull request, mark it as a draft.
+
+**A merge made this way starts no run on `main`** (GitHub does not let a workflow's own token start other workflows). The next pull request, push or daily run is the first to use it.
+
+**By hand** (needs [uv](https://docs.astral.sh/uv/)): after changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock`, or CI stops. `uv lock --upgrade` takes the newest allowed versions of everything.
 
 ## Running the pipeline on your machine
 

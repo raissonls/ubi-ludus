@@ -24,6 +24,7 @@ dev = [
     "axe-playwright-python>=0.1.7", # accessibility checks of the site (axe-core is inside the package)
     "icalendar>=6", # reads back the calendar files the site writes, as a strict RFC 5545 parser
     "mypy>=1.10",
+    "pip-audit>=2.7", # CI fails on a known vulnerability in the locked versions
     "playwright>=1.49", # the site in a real browser
     "pre-commit>=3.7",
     "pytest>=8.2",
@@ -33,6 +34,12 @@ dev = [
     "types-jsonschema>=4.23",
     "types-pyyaml>=6.0",
 ]
+
+# Builds the project itself, so that the build tool is pinned by hash in uv.lock too
+# (.github/install-locked.sh installs with no isolated build environment).
+[dependency-groups]
+# packaging: dbt-core-experimental-parser ships as source only and needs it to build.
+build = ["packaging>=24", "setuptools>=68"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

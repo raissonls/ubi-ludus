@@ -21,7 +21,7 @@ Two things limit what can be skipped:
    - Always: lint, format, types, the site's Node tests, the other Python tests (they are fast and they read documents, workflows and templates), and the secret scan.
 2. **The rules are code**, in `src/ubi_ludus/quality/changes.py`, a list of path patterns where the first match wins. It uses only the standard library, so the job can run it before anything is installed, and it has its own tests, including the two edges: a change in `tests/browser/` runs the browser tests, a change in `docs/` runs only the cheap checks.
 3. **Anything unknown runs everything.** A file no pattern knows, an empty list of changes, or a failed `git diff` all run both slow parts. A test lists every tracked file and fails when one has no rule, so a new folder gets its rule on purpose.
-4. **A push to `main` and a manual run always run everything**, and so does a pull request that changes `ci.yml` or `pyproject.toml`. The coverage rule (80 %) is only applied to a full run, because leaving tests out lowers it.
+4. **A push to `main` and a manual run always run everything**, and so does a pull request that changes `ci.yml`, `pyproject.toml`, `uv.lock` or the install script, or comes from a `dependabot/` branch. The coverage rule (80 %) is only applied to a full run, because leaving tests out lowers it.
 5. **The required checks do not change.** Same job, same name, no `needs`, no job-level `if`: the deciding step and the conditions are steps inside the job, so the check always reports a result. Only a clear `false` leaves a part out; an empty or missing answer runs it.
 
 ## Consequences

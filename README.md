@@ -81,6 +81,8 @@ pip install -e ".[dev]"
 pre-commit install
 ```
 
+CI does not use the ranges of `pyproject.toml` directly: it installs the exact versions and hashes in `uv.lock`. After changing a dependency, run `uv lock` ([uv](https://docs.astral.sh/uv/)) and commit the file; `uv lock --upgrade` takes the newest allowed versions. Updates normally arrive by themselves ([runbook](docs/runbook.md#dependency-updates)).
+
 **Daily commands**
 
 | What | Command |
