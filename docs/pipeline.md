@@ -35,7 +35,7 @@ An issue "Daily pipeline failed" should appear, assigned to you, with an e-mail 
 
 ## Keep-alive (FR-52)
 
-GitHub switches off scheduled workflows in a public repository after 60 days with no repository activity, and this pipeline deliberately commits nothing. So `watchdog.yml` also has a **keep-alive** job: every day it runs `gh workflow enable` on every workflow that has a schedule (`pipeline.yml`, `review-report.yml` and `watchdog.yml` itself), with a token that can do nothing else (`actions: write`). A test fails if a new scheduled workflow is added and not put on that list.
+GitHub switches off scheduled workflows in a public repository after 60 days with no repository activity, and this pipeline deliberately commits nothing. So `watchdog.yml` also has a **keep-alive** job: every day it runs `gh workflow enable` on every workflow that has a schedule (`browser-matrix.yml`, `pipeline.yml`, `review-report.yml`, `weekly-digest.yml` and `watchdog.yml` itself), with a token that can do nothing else (`actions: write`). A test fails if a new scheduled workflow is added and not put on that list.
 
 What is verified and what is not, honestly: the **call** is verified (it works on a workflow that is already on, from your machine and from the run, see the dry run below). That re-enabling **restarts GitHub's 60-day clock** is what community keep-alive tools rely on; GitHub's documentation does not spell it out, and the only full proof is 60 days of quiet. The safety net if it does not hold is the watchdog above (a switched-off pipeline shows up as stale data the next day, as long as the watchdog itself is still on). A manual commit to the repository always counts as activity.
 

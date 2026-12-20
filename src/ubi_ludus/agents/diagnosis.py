@@ -192,7 +192,12 @@ def collect(run_id: int, out: Path, run: Runner = run_command) -> str:
 
 SECRETS = re.compile(r"sk-ant-[A-Za-z0-9_-]+|gh[pousr]_[A-Za-z0-9]{20,}|[\w.+-]+@[\w-]+\.[\w.-]+")
 MENTION = re.compile(r"@(?=\w)")
-LINK = re.compile(r"https?://(?!github\.com/)[^\s)\]>]+")
+# What GitHub turns into a link without Markdown around it: an address with its scheme, or one
+# starting with "www.".
+LINK = re.compile(r"(?:https?://(?!github\.com/)|(?<![a-z0-9./-])www\.)[^\s)\]>]+", re.IGNORECASE)
+# The two Markdown forms that make a link of any address, "//host" included: [text](address) and
+# the definition "[name]: address".
+LINK_SYNTAX = re.compile(r"\](?=[(:])")
 
 
 def safe(text: object) -> str:
@@ -200,6 +205,7 @@ def safe(text: object) -> str:
     no images or HTML, no links out of GitHub, and not too long."""
     clean = SECRETS.sub("(removed)", str(text))
     clean = LINK.sub("(link removed)", clean)
+    clean = LINK_SYNTAX.sub("] ", clean)
     clean = MENTION.sub("@\u200b", clean)
     clean = clean.replace("![", "[").replace("<", "&lt;")
     return clean[:MAX_FIELD]

@@ -14,6 +14,7 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | The site shows something wrong that was just published | [Rolling back the site](#rolling-back-the-site) |
 | A Dependabot pull request is open, or `pip-audit` is red | [Dependency updates](#dependency-updates) |
 | It is Thursday | [The weekly routine](#the-weekly-routine) |
+| You want to know what happened this week, or what the agents used | [The weekly summary e-mail](#the-weekly-summary-e-mail) |
 
 ## What runs, and where
 
@@ -23,6 +24,7 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | Daily pipeline | `.github/workflows/pipeline.yml`, 09:00 UTC (06:00 in Brazil): build, deploy, e-mail, alert. See [pipeline.md](pipeline.md). |
 | Watchdog | `.github/workflows/watchdog.yml`, 11:00 UTC: keeps the schedules switched on and checks the data is fresh |
 | Weekly review | `.github/workflows/review-report.yml`, Thursdays 12:00 UTC: opens an issue labelled `review` |
+| Weekly summary e-mail | `.github/workflows/weekly-digest.yml`, Thursdays 13:00 UTC: what waits for you, what failed, what merged by itself and what the agents used |
 | Rights agent | `.github/workflows/update-rights.yml`, Thursdays 14:00 UTC: may open a pull request with new rules, never merged by itself. See [agents](../agents/README.md#rights-table). |
 | Rules, overrides, teams | `data/rights/`, `data/teams.yml`, `config/` |
 | Logs | the run pages under *Actions*; how to read them is in [pipeline.md](pipeline.md#the-logs-fr-54-fr-03) |
@@ -44,6 +46,25 @@ About 30 minutes, on Thursday after the review issue appears:
 5. **The e-mail (1 min).** Did the morning e-mail arrive, and not in spam? If the site and the e-mail disagree, the site is right.
 
 Once a month, also: re-read the providers' terms before any change that could affect them (ads, paid features, crests; see the [provider comparison](research/provider-comparison.md)), and check that GitHub still lists all your scheduled workflows as active: `gh workflow list --all`.
+
+## The weekly summary e-mail
+
+Every Thursday, after the review issue, one e-mail to you (in Portuguese, like the morning one) with:
+
+- **What waits for you:** open pull requests with the state of their checks, and open issues labelled `pipeline-failure`, `browser-matrix-failure` or `review`. Other issues, `stale-data` among them, are not listed.
+- **The last seven days:** failed runs (one line per workflow and branch, `main` first), what [`auto-merge.yml`](../.github/workflows/auto-merge.yml) merged without you, and what the AI agents used, added up from the receipts of the [diagnosis agent](../agents/README.md#what-it-uses).
+
+It is plain code and calls no AI ([`weekly.py`](../src/ubi_ludus/email/weekly.py)). It uses the same mail secrets as the morning e-mail, and [the same switch](#disabling-the-e-mail) stops it. It is sent even when there is nothing to report.
+
+To read it without sending anything, start it by hand and open the step *Print the e-mail* on the run's page. **The log is public**, like the repository:
+
+```bash
+gh workflow run weekly-digest.yml
+```
+
+To send it now: `gh workflow run weekly-digest.yml -f dry_run=false`. On your machine, with [`gh`](https://cli.github.com) signed in: `python -m ubi_ludus.email.weekly --dry-run`.
+
+**If it does not arrive**, look for a red *Weekly digest* run: no issue is opened for it, and the errors are the ones of the morning e-mail ([When something is red](#when-something-is-red)).
 
 ## Dependency updates
 
@@ -138,7 +159,7 @@ To run dbt on its own, with the dates given by hand (instructions and an example
    ```
 
 4. **Clean up.** If it was in a commit: removing it in a new commit does not remove it from history, which is public. The old value is revoked, so history holding it is harmless; do not rewrite `main`. If it was in an issue or a comment, edit it out. GitHub's secret scanning and push protection, and the *Secret scan* check, are there to stop this before it happens: if one of them reported something, read it as an instruction.
-5. **Look for use you did not make.** The provider's dashboard (calls) and Brevo's statistics (e-mails sent) should match what you expect: one e-mail a day, nine calls a run.
+5. **Look for use you did not make.** The provider's dashboard (calls) and Brevo's statistics (e-mails sent) should match what you expect: one e-mail a day and one a week, nine calls a run.
 
 Logs cannot leak these by themselves: the pipeline replaces the value of anything named TOKEN, KEY, PASSWORD or SECRET in every log line, and GitHub masks secrets in its logs too.
 
@@ -162,7 +183,7 @@ Logs cannot leak these by themselves: the pipeline replaces the value of anythin
 gh variable set EMAIL_ENABLED --body false
 ```
 
-The e-mail job then shows as skipped on the run page, and the site is still updated. To turn it back on:
+The e-mail job then shows as skipped on the run page, and the site is still updated. The [weekly summary](#the-weekly-summary-e-mail) is stopped by the same variable. To turn it back on:
 
 ```bash
 gh variable delete EMAIL_ENABLED
@@ -174,7 +195,7 @@ Other ways, for other needs:
 | --- | --- |
 | no e-mail on one manual run | start it with the box unticked, or `gh workflow run pipeline.yml -f send_email=false` |
 | no e-mail on days with nothing to list | already so: `email.quiet_days: skip` in `config/owner.yml` (use `note` for a short "no matches" message) |
-| the e-mail gone for good | set the variable as above, and later remove the `email` job and the four mail secrets in a pull request |
+| the e-mail gone for good | set the variable as above, and later remove the `email` job, `weekly-digest.yml` and the four mail secrets in a pull request |
 
 Do **not** disable it by deleting a secret: a missing secret fails the job on purpose, so the day it goes missing you hear about it, and it would open a failure issue every day.
 
@@ -334,6 +355,7 @@ gh workflow run pipeline.yml -f send_email=false    # a run by hand, without the
 gh workflow run pipeline.yml -f force_failure=true  # fail on purpose, to test the alert
 gh workflow run pipeline.yml -f simulate_outage=true -f send_email=false  # the outage drill, live
 gh workflow run watchdog.yml                        # keep-alive and freshness check by hand
+gh workflow run weekly-digest.yml                   # print the weekly summary, send nothing
 gh workflow list --all                              # are all schedules on?
 gh secret list                                      # names only, never values
 gh variable list                                    # EMAIL_ENABLED lives here
