@@ -132,6 +132,12 @@ pytest tests/unit/test_rights.py
 
 It loads the real files and prints every problem at once, for example `rights.yml, rule 3 (brasileirao-serie-a 2026): broadcaster 'ghost' is not in broadcasters.yml`.
 
+## The rights agent
+
+On Thursdays an [agent](../../agents/README.md#rights-table) looks for who shows the competitions
+whose rule is ending or missing and opens a pull request with its sources. Read each source before
+merging: code only proves that the quoted words are on the page.
+
 ## The weekly review
 
 Every Thursday morning (Brazil) the `Weekly review report` workflow runs the pipeline and opens a GitHub issue, labelled `review`, then closes last week's. It is how you find out what needs a look instead of hoping to notice. It lists:

@@ -14,6 +14,60 @@ Every agent here is described by five things:
 | Trigger | When does it run? |
 | Check | How does a person know it got it right? |
 
+## Rights table
+
+| Part | This agent |
+|---|---|
+| Goal | Propose rules for the competitions whose rule is ending or missing, with sources ([update-rights.md](update-rights.md)) |
+| Tools | `WebSearch` and `WebFetch`: it reads the web |
+| Limits | No files, no shell, no write permission, at most 30 turns and 5 competitions a run |
+| Trigger | Thursdays 14:00 UTC, or by hand |
+| Check | Code reads every cited page again; then the owner reads the pull request and merges it, or not |
+
+```mermaid
+flowchart LR
+    G[Code: find ending and missing rules] --> A[Agent: search and propose]
+    A --> V[Code, no AI token: check schema, sources, dates]
+    V --> P[Pull request, never merged by itself]
+```
+
+Code: [rights_update.py](../src/ubi_ludus/agents/rights_update.py) and
+[update-rights.yml](../.github/workflows/update-rights.yml).
+
+**Most weeks it should cost nothing.** The agent does not run when no rule is ending or missing
+(a gap is looked at again only 14 days after its `checked_at`) or while an earlier proposal is still
+open. A run that finds nothing opens no pull request: the reasons are on the run's summary page, and
+the same gaps are asked again the next week. To stop that for one competition, set its `checked_at`
+in `rights.yml` to today.
+
+**What the checks prove.** Each quote is on its page, each channel is named on one of the pages and
+the dates fit the season. They do not prove that the page is right, recent or about that season:
+that is what your review is for. A page that refuses plain requests or needs scripts is left out.
+
+### Setting it up
+
+It uses the same token and allowed actions as the failure diagnosis (below). One more setting:
+*Settings, Actions, General, Workflow permissions*, tick **Allow GitHub Actions to create and
+approve pull requests**. Without it the last step fails; the proposal is still on the run's summary
+page. GitHub starts no checks on a pull request a workflow opens: close and reopen it.
+
+```bash
+gh workflow run update-rights.yml
+```
+
+To turn it off: `gh variable set RIGHTS_AGENT --body false`.
+
+### What can go wrong
+
+| Risk | What limits it |
+|---|---|
+| A web page carries text that tries to give it orders | It can read no file and hold no secret; its answer passes code and then a person |
+| It invents a source or a quote | Code fetches the page and looks for the quote |
+| It cites a page that is wrong or old | Only your review catches this |
+| It uses up the subscription | Weekly at most, 30 turns, 5 competitions, nothing while a proposal waits |
+
+What it reads is sent to Anthropic. It reads public pages and this public repository's rights data.
+
 ## Failure diagnosis
 
 | Part | This agent |

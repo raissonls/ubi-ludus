@@ -25,6 +25,7 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | Watchdog | `.github/workflows/watchdog.yml`, 11:00 UTC: keeps the schedules switched on and checks the data is fresh |
 | Weekly review | `.github/workflows/review-report.yml`, Thursdays 12:00 UTC: opens an issue labelled `review` |
 | Weekly summary e-mail | `.github/workflows/weekly-digest.yml`, Thursdays 13:00 UTC: what waits for you, what failed, what merged by itself and what the agents used |
+| Rights agent | `.github/workflows/update-rights.yml`, Thursdays 14:00 UTC: may open a pull request with new rules, never merged by itself. See [agents](../agents/README.md#rights-table). |
 | Rules, overrides, teams | `data/rights/`, `data/teams.yml`, `config/` |
 | Logs | the run pages under *Actions*; how to read them is in [pipeline.md](pipeline.md#the-logs-fr-54-fr-03) |
 
