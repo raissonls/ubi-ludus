@@ -72,6 +72,7 @@ def test_every_secret_the_workflows_use_is_in_the_rotation_table() -> None:
         "SMTP_PASSWORD",
         "EMAIL_FROM",
         "EMAIL_TO",
+        "CLAUDE_CODE_OAUTH_TOKEN",
     }
     table = TEXT.split("## Rotating a leaked secret")[1].split("## Switching provider")[0]
     for name in used:
