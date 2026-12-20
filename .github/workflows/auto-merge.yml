@@ -15,8 +15,10 @@ on:
 # Nothing by default. Each job asks only for what it needs.
 permissions: {}
 
+# One run at a time for each branch. A single group for all would drop updates: every CI run that
+# finishes starts this workflow, and GitHub keeps only the newest run waiting in a group.
 concurrency:
-  group: auto-merge
+  group: auto-merge-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:

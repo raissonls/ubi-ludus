@@ -130,6 +130,13 @@ def test_it_runs_only_after_ci_passed_on_a_dependabot_branch_of_this_repository(
     assert "||" not in condition
 
 
+def test_a_run_for_one_branch_never_drops_the_run_for_another() -> None:
+    """GitHub keeps one run waiting in a concurrency group and cancels the one that was waiting.
+    With one group for every branch, the next CI run to finish would cancel a waiting merge."""
+    group = load("auto-merge.yml")["concurrency"]["group"]
+    assert "github.event.workflow_run.head_branch" in group
+
+
 def test_both_required_checks_are_jobs_of_the_workflow_it_waits_for() -> None:
     names = {job["name"] for job in load("ci.yml")["jobs"].values()}
     assert names >= {"Lint, types and tests", "Secret scan"}
