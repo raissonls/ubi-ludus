@@ -138,6 +138,6 @@ Every Thursday morning (Brazil) the `Weekly review report` workflow runs the pip
 
 - **Unknown matches of your teams**: upcoming matches of the teams in `config/owner.yml` that nothing says where they will be shown, each with its match id so you can write an override.
 - **Rights rules ending within 30 days**: after the last day a rule covers, its matches silently become unknown, so renew or replace it in time.
-- **Rules that ended without a replacement** in the last 30 days: a competition that lost its rule and has no other one.
+- **Rules that ended without a replacement** in the last 30 days: a competition that lost its rule and has no other one. A rule for another season (`2027` after `2026`) counts as the replacement only when no upcoming match of the old season is left without a broadcaster, because it never covers that season's matches.
 
 The summary also counts how many of your teams' matches are confirmed, from rules, or unknown. You can start the workflow by hand from the Actions tab. It skips itself with a notice, instead of failing, while the repository secret `FOOTBALL_DATA_TOKEN` is not set (Settings, Secrets and variables, Actions). To build the same report on your machine (with the provider keys in `.env`): `python -m ubi_ludus.pipeline.review --run`.
