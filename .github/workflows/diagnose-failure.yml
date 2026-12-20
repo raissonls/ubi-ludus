@@ -7,7 +7,8 @@ name: Diagnose a failure
 # Three parts, on purpose:
 #   1. plain code gathers the evidence;
 #   2. the agent reads it and the repository, and can do nothing else (no write permission, no
-#      shell, no network);
+#      shell, no network). It reads files of the checkout only: elsewhere on the runner are the
+#      tokens of this job, and the logs it reads are not to be trusted;
 #   3. plain code in another job, with no AI token, cleans the answer and posts it.
 #
 # It needs the secret CLAUDE_CODE_OAUTH_TOKEN and stops quietly without it. The repository
@@ -95,8 +96,8 @@ jobs:
             --model ${{ inputs.model || 'claude-sonnet-5-5' }}
             --max-turns 30
             --permission-mode default
-            --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task"
+            --allowedTools "Read(./**)"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task,Read(//proc/**),Read(./.git/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["summary","cause","evidence","confidence","suggested_fix","not_checked"],"properties":{"summary":{"type":"string"},"cause":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}},"confidence":{"type":"string","enum":["high","medium","low"]},"suggested_fix":{"type":"string"},"not_checked":{"type":"string"}}}'
 
       # The receipt of this run, also when the agent failed: a failed run uses the plan too.

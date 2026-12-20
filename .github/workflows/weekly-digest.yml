@@ -1,0 +1,73 @@
+name: Weekly digest
+
+# One e-mail a week to the owner about the project itself: what waits for them, what failed, what
+# was merged without them and what the AI agents used (docs/runbook.md). Plain code, no AI call.
+# It reads GitHub and sends through the same SMTP secrets as the morning e-mail.
+#
+# The repository variable EMAIL_ENABLED set to false switches it off, like the morning e-mail.
+# A run started by hand only prints the e-mail on its log, unless "Print only" is unticked.
+on:
+  schedule:
+    - cron: "0 13 * * 4" # Thursday 13:00 UTC, 10:00 in Brazil: after the review report
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print only: send nothing"
+        type: boolean
+        default: true
+
+# Nothing by default. The job asks only for what it needs, all of it to read.
+permissions: {}
+
+concurrency:
+  group: weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    name: Tell the owner about the week
+    if: inputs.dry_run || vars.EMAIL_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # the runs of the week and the agents' receipts
+      pull-requests: read
+      issues: read
+      checks: read # the state of each open pull request
+      statuses: read
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: uv.lock
+
+      - name: Install
+        run: bash .github/install-locked.sh
+
+      # A dry run is never given the mail secrets, so it cannot send.
+      - name: Print the e-mail
+        if: inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m ubi_ludus.email.weekly --dry-run
+
+      - name: Send the e-mail
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          # Not secrets. Empty means Brevo's relay on port 587 (docs/runbook.md, Switching provider).
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+        run: python -m ubi_ludus.email.weekly

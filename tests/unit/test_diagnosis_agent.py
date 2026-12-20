@@ -39,11 +39,21 @@ def test_the_job_with_the_agent_can_only_read() -> None:
 
 def test_the_agent_has_no_shell_no_editing_and_no_network() -> None:
     args = agent_step()["with"]["claude_args"]
-    assert '--allowedTools "Read,Grep,Glob"' in args
+    assert '--allowedTools "Read(./**)"' in args
     assert "--permission-mode default" in args  # deny what no rule allows
     for tool in ("Bash", "Edit", "Write", "WebFetch", "WebSearch", "Task"):
         assert tool in args.split("--disallowedTools")[1].split("\n")[0]
     assert "--max-turns" in args
+
+
+def test_the_agent_reads_the_checkout_only() -> None:
+    """A rule without a path lets the agent read any file of the runner, such as the environment
+    of its own process, where its token is. Reading inside the checkout is what it needs."""
+    args = (WORKFLOWS / "diagnose-failure.yml").read_text(encoding="utf-8")
+    allowed = args.split('--allowedTools "')[1].split('"')[0]
+    assert allowed == "Read(./**)"
+    denied = args.split('--disallowedTools "')[1].split('"')[0].split(",")
+    assert {"Read(//proc/**)", "Read(./.git/**)"} <= set(denied)
 
 
 def test_the_token_goes_to_the_agent_step_only() -> None:
@@ -198,6 +208,27 @@ ANSWER = {
     "suggested_fix": "Pin it.",
     "not_checked": "Nothing was run.",
 }
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "see [the fix](//evil.example/x)",
+        "see [the fix][1]\n\n[1]: //evil.example/x",
+        "see www.evil.example/x",
+        "see _www.evil.example/x",
+        "see HTTPS://evil.example/x",
+    ],
+)
+def test_no_form_of_link_leaves_github(written: str) -> None:
+    clean = diagnosis.safe(written)
+    assert "](" not in clean and "]:" not in clean
+    assert "www.evil" not in clean.lower() and "https://evil" not in clean.lower()
+
+
+def test_an_address_on_github_stays() -> None:
+    url = "https://github.com/raissonls/ubi-ludus/actions/runs/1"
+    assert diagnosis.safe(f"see {url}") == f"see {url}"
 
 
 def test_the_comment_says_who_wrote_it_and_how_sure_it_is() -> None:

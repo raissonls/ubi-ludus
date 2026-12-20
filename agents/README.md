@@ -19,7 +19,7 @@ Every agent here is described by five things:
 | Part | This agent |
 |---|---|
 | Goal | Say why a run failed, with evidence ([diagnose-failure.md](diagnose-failure.md)) |
-| Tools | `Read`, `Grep` and `Glob`: it reads files |
+| Tools | `Read`, `Grep` and `Glob`: it reads files of the checkout, nothing else on the runner |
 | Limits | No shell, no editing, no network, no write permission, at most 30 turns |
 | Trigger | A failed `Browser matrix` or `Daily pipeline` run on `main`, or by hand |
 | Check | A person reads the comment and compares it with the run |
@@ -71,7 +71,8 @@ To turn it off: `gh variable set DIAGNOSIS_AGENT --body false`.
 
 Every run leaves a receipt: model, turns, tokens and time. It is on the run's summary page, at the
 foot of the comment, and in an artifact kept for 90 days. It does not say what share of your plan
-that was: the Claude app shows that.
+that was: the Claude app shows that. The [weekly summary e-mail](../docs/runbook.md#the-weekly-summary-e-mail)
+adds up the week's receipts.
 
 To compare a cheaper model on a failure whose cause you already know:
 
