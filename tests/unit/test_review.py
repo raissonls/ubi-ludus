@@ -128,6 +128,31 @@ def test_a_rule_that_ended_is_listed_only_if_nothing_replaced_it(report: ReviewR
 
 
 @pytest.mark.parametrize(
+    ("day", "listed"),
+    [
+        (11, True),  # 920002, on 12 Nov, is an old-season match with no broadcaster
+        (13, False),  # nothing of the old season is left to play
+    ],
+)
+def test_next_seasons_rule_replaces_an_ended_one_only_if_no_old_match_is_left_uncovered(
+    built: RunResult, day: int, listed: bool
+) -> None:
+    ended = rule(
+        "uefa-champions-league", "all", ["hbo-max"], "2026-08-01", "2026-11-10", season="2026-27"
+    )
+    following = rule(
+        "uefa-champions-league", "all", ["hbo-max"], "2026-11-11", "2028-06-30", season="2027-28"
+    )
+    found = build_review(
+        built.database,
+        owner=OWNER,
+        rights=rights_with(ended, following),
+        now=datetime(2026, 11, day, 12, 0, tzinfo=UTC),
+    )
+    assert [e.rule for e in found.ended_without_successor] == ([ended] if listed else [])
+
+
+@pytest.mark.parametrize(
     ("valid_to", "listed_as"),
     [
         ("2026-11-02", "ending"),  # last day is today: still in force, about to end

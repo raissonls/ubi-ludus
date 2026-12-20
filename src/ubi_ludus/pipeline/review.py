@@ -104,20 +104,34 @@ def build_review(
             "order by m.kickoff_utc, m.id",
             [list(owner.teams), list(owner.teams)],
         ).fetchall()
+        uncovered = con.execute(
+            "select m.competition_id, m.season, m.kickoff_utc from matches as m "
+            "where m.status in ('scheduled', 'rescheduled') "
+            "and list_contains(list_transform(m.broadcasts, lambda b: b.confidence), 'unknown')"
+        ).fetchall()
     finally:
         con.close()
 
     followed = []
     for match_id, kickoff_utc, competition, home, away, confidences in rows:
-        kickoff = datetime.fromisoformat(kickoff_utc).astimezone(BRAZIL_TZ)
+        kickoff = _in_brazil(kickoff_utc)
         if kickoff.date() < today:
             continue  # already played or playing today's earlier slot: nothing left to fix
         followed.append(
             FollowedMatch(match_id, kickoff, competition, home, away, _overall(confidences))
         )
 
-    ending, ended = _rule_endings(rights.rules, today)
+    stranded = {
+        (competition_id, season)
+        for competition_id, season, kickoff_utc in uncovered
+        if _in_brazil(kickoff_utc).date() >= today
+    }
+    ending, ended = _rule_endings(rights.rules, today, stranded)
     return ReviewReport(now.astimezone(UTC), tuple(followed), ending, ended)
+
+
+def _in_brazil(kickoff_utc: str) -> datetime:
+    return datetime.fromisoformat(kickoff_utc).astimezone(BRAZIL_TZ)
 
 
 def _overall(confidences: Sequence[str]) -> str:
@@ -127,7 +141,7 @@ def _overall(confidences: Sequence[str]) -> str:
 
 
 def _rule_endings(
-    rules: Sequence[RightsRule], today: date
+    rules: Sequence[RightsRule], today: date, stranded: set[tuple[str, str]]
 ) -> tuple[tuple[RuleEnding, ...], tuple[RuleEnding, ...]]:
     ending: list[RuleEnding] = []
     ended: list[RuleEnding] = []
@@ -135,16 +149,28 @@ def _rule_endings(
         days_left = (rule.valid_to - today).days
         if 0 <= days_left <= EXPIRY_DAYS:
             ending.append(RuleEnding(rule, days_left))
-        elif -EXPIRY_DAYS <= days_left < 0:
-            still_covered = any(
-                other.competition_id == rule.competition_id
-                and other.season == rule.season
-                and other.valid_to >= today
-                for other in rules
-            )
-            if not still_covered:
-                ended.append(RuleEnding(rule, days_left))
+        elif -EXPIRY_DAYS <= days_left < 0 and not _replaced(rule, rules, today, stranded):
+            ended.append(RuleEnding(rule, days_left))
     return tuple(sorted(ending, key=_by_end)), tuple(sorted(ended, key=_by_end))
+
+
+def _replaced(
+    rule: RightsRule, rules: Sequence[RightsRule], today: date, stranded: set[tuple[str, str]]
+) -> bool:
+    """Whether the rules in force leave nothing to warn about for this ended one.
+
+    A rule of the same competition and season replaces it. A rule of another season never covers
+    this season's matches, so it counts only when ``stranded`` shows none of them still to be
+    played with no broadcaster.
+    """
+    seasons = {
+        other.season
+        for other in rules
+        if other.competition_id == rule.competition_id and other.valid_to >= today
+    }
+    if rule.season in seasons:
+        return True
+    return bool(seasons) and (rule.competition_id, rule.season) not in stranded
 
 
 def _by_end(entry: RuleEnding) -> tuple[date, str]:

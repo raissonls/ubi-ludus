@@ -6,6 +6,7 @@ that the small test data does not have, served in place of teams.json.
 """
 
 import json
+import re
 from typing import Any
 
 import pytest
@@ -282,7 +283,10 @@ def test_the_picks_follow_the_visitor_back_to_the_countries_and_the_continents(
         assert title(page) == "América do Sul"
         assert page.locator(".ob-tile .ob-badge").first.inner_text() == "1"
         button(page, "Voltar").click()
-        assert page.locator(".ob-tile--continent .ob-badge").first.inner_text() == "1"
+        continent = page.locator(".ob-tile--continent")
+        assert continent.first.locator(".ob-badge").inner_text() == "1"
+        # The number on the badge is decoration: a screen reader gets it in words.
+        expect(continent.first).to_have_accessible_name(re.compile("1 escolhido"))
         assert button(page, "Continuar com 1 escolhido").is_visible()
 
 
@@ -400,8 +404,14 @@ def test_no_screen_of_the_flow_has_an_accessibility_violation(
         seen.append(("countries", axe_violations(page)))
         button(page, "Brasil").click()
         team(page, "Palmeiras").click()
-        seen.append(("teams, one chosen", axe_violations(page)))
-        button(page, "Continuar com 1 escolhido").click()
+        # Its tile shows the short name ("Atlético-MG"), so the chip and the tile differ from it.
+        button(page, "Atlético Mineiro").click()
+        seen.append(("teams, two chosen", axe_violations(page)))
+        button(page, "Voltar").click()
+        seen.append(("countries, two chosen", axe_violations(page)))
+        button(page, "Voltar").click()
+        seen.append(("continents, two chosen", axe_violations(page)))
+        button(page, "Continuar com 2 escolhidos").click()
         seen.append(("services", axe_violations(page)))
         assert [(name, found) for name, found in seen if found] == []
 
