@@ -126,7 +126,7 @@ def build_review(
         for competition_id, season, kickoff_utc in uncovered
         if _in_brazil(kickoff_utc).date() >= today
     }
-    ending, ended = _rule_endings(rights.rules, today, stranded)
+    ending, ended = rule_endings(rights.rules, today, stranded)
     return ReviewReport(now.astimezone(UTC), tuple(followed), ending, ended)
 
 
@@ -140,9 +140,10 @@ def _overall(confidences: Sequence[str]) -> str:
     return "unknown" if "unknown" in confidences else "rule"
 
 
-def _rule_endings(
+def rule_endings(
     rules: Sequence[RightsRule], today: date, stranded: set[tuple[str, str]]
 ) -> tuple[tuple[RuleEnding, ...], tuple[RuleEnding, ...]]:
+    """Rules ending within :data:`EXPIRY_DAYS`, and those that ended with no replacement."""
     ending: list[RuleEnding] = []
     ended: list[RuleEnding] = []
     for rule in rules:
