@@ -19,7 +19,7 @@ Every agent here is described by five things:
 | Part | This agent |
 |---|---|
 | Goal | Say why a run failed, with evidence ([diagnose-failure.md](diagnose-failure.md)) |
-| Tools | `Read`, `Grep` and `Glob`: it reads files |
+| Tools | `Read`, `Grep` and `Glob`: it reads files of the checkout, nothing else on the runner |
 | Limits | No shell, no editing, no network, no write permission, at most 30 turns |
 | Trigger | A failed `Browser matrix` or `Daily pipeline` run on `main`, or by hand |
 | Check | A person reads the comment and compares it with the run |
