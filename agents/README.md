@@ -71,7 +71,8 @@ To turn it off: `gh variable set DIAGNOSIS_AGENT --body false`.
 
 Every run leaves a receipt: model, turns, tokens and time. It is on the run's summary page, at the
 foot of the comment, and in an artifact kept for 90 days. It does not say what share of your plan
-that was: the Claude app shows that.
+that was: the Claude app shows that. The [weekly summary e-mail](../docs/runbook.md#the-weekly-summary-e-mail)
+adds up the week's receipts.
 
 To compare a cheaper model on a failure whose cause you already know:
 
