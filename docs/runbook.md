@@ -24,7 +24,7 @@ How to look after Ubi Ludus, for the owner. The goal is **under 30 minutes a wee
 | Daily pipeline | `.github/workflows/pipeline.yml`, 09:00 UTC (06:00 in Brazil): build, deploy, e-mail, alert. See [pipeline.md](pipeline.md). |
 | Watchdog | `.github/workflows/watchdog.yml`, 11:00 UTC: keeps the schedules switched on and checks the data is fresh |
 | Weekly review | `.github/workflows/review-report.yml`, Thursdays 12:00 UTC: opens an issue labelled `review` |
-| Weekly summary e-mail | `.github/workflows/weekly-digest.yml`, Thursdays 13:00 UTC: what waits for you, what failed, what merged by itself and what the agents used |
+| Weekly summary e-mail | `.github/workflows/weekly-digest.yml`, Thursdays 13:00 UTC: what waits for you, what is failing on main, what merged by itself and what the agents used |
 | Rights agent | `.github/workflows/update-rights.yml`, Thursdays 14:00 UTC: may open a pull request with new rules, never merged by itself. See [agents](../agents/README.md#rights-table). |
 | Rules, overrides, teams | `data/rights/`, `data/teams.yml`, `config/` |
 | Logs | the run pages under *Actions*; how to read them is in [pipeline.md](pipeline.md#the-logs-fr-54-fr-03) |
@@ -51,8 +51,9 @@ Once a month, also: re-read the providers' terms before any change that could af
 
 Every Thursday, after the review issue, one e-mail to you (in Portuguese, like the morning one) with:
 
-- **What waits for you:** open pull requests with the state of their checks, and open issues labelled `pipeline-failure`, `browser-matrix-failure` or `review`. Other issues, `stale-data` among them, are not listed.
-- **The last seven days:** failed runs (one line per workflow and branch, `main` first), what [`auto-merge.yml`](../.github/workflows/auto-merge.yml) merged without you, and what the AI agents used, added up from the receipts of the [diagnosis agent](../agents/README.md#what-it-uses).
+- **What waits for you:** open pull requests with the state of their checks, and open issues labelled `pipeline-failure`, `browser-matrix-failure` or `review`. The subject and the first line count only what asks something of you: a weekly review that says *0 unknown matches and 0 rules ended without a successor* is listed as "nothing to do" and does not count, so a quiet week reads "nada espera você". Items that ask something come first. Other issues, `stale-data` among them, are not listed.
+- **Failing now on `main`:** the workflows whose latest finished run on `main` failed. A failure that a later green run fixed, and runs on work branches, are not listed.
+- **The last seven days:** what [`auto-merge.yml`](../.github/workflows/auto-merge.yml) merged without you, and what the AI agents used, added up from the receipts of the [diagnosis agent](../agents/README.md#what-it-uses).
 
 It is plain code and calls no AI ([`weekly.py`](../src/ubi_ludus/email/weekly.py)). It uses the same mail secrets as the morning e-mail, and [the same switch](#disabling-the-e-mail) stops it. It is sent even when there is nothing to report.
 

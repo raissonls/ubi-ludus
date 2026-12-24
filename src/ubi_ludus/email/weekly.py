@@ -1,9 +1,11 @@
 """The weekly e-mail about the project itself, to the owner (docs/runbook.md).
 
-It says what waits for them, what failed, what was merged without them and what the AI agents
-used, so that the owner does not have to go and look. It is plain code: no AI is called. It reads
-GitHub with the ``gh`` command and sends through the same SMTP code as the morning e-mail. Like
-that e-mail, it is written in Portuguese.
+It says what waits for them, what is still failing, what was merged without them and what the AI
+agents used, so that the owner does not have to go and look. "Waits for them" means that something
+is asked of them: a weekly review that finds nothing to do is listed, but does not count.
+
+It is plain code: no AI is called. It reads GitHub with the ``gh`` command and sends through the
+same SMTP code as the morning e-mail. Like that e-mail, it is written in Portuguese.
 
 Titles of pull requests and issues can be written by anyone, and receipts are files made by a run:
 both are treated as text to clean and escape, never as markup.
@@ -48,6 +50,10 @@ ALERT_LABELS = {
     "review": "revisão semanal",
 }
 FAILED = ("failure", "timed_out", "startup_failure")
+#: The two figures of a weekly review (pipeline/review.py) that ask something of the owner.
+REVIEW_UNKNOWN = re.compile(r"\*\*(\d+) unknown\*\*")
+NOTHING_TO_DO = "0 jogos sem canal e 0 regras vencidas sem substituta"
+REVIEW_ENDED = re.compile(r"ended with nothing to replace them: \*\*(\d+)\*\*")
 #: The login ``gh`` gives to a merge made with a workflow's token: only auto-merge.yml does that.
 AUTOMATION = "app/github-actions"
 AGENT_WORKFLOW = "diagnose-failure.yml"
@@ -80,7 +86,7 @@ class Section:
 class Digest:
     since: datetime
     until: datetime
-    #: Pull requests and issues open now.
+    #: Pull requests and issues open now that ask something of the owner.
     waiting: int
     failures: int
     merged: int
@@ -167,56 +173,93 @@ def open_pull_requests(run: Runner) -> tuple[Section, int]:
     return section, len(rows)
 
 
+def review_figures(body: str) -> tuple[int, int] | None:
+    """Matches of the owner's teams with no broadcaster, and rules that ended with no successor,
+    as a weekly review (pipeline/review.py) counts them; None when the text is not that."""
+    unknown, ended = REVIEW_UNKNOWN.search(body), REVIEW_ENDED.search(body)
+    return (int(unknown[1]), int(ended[1])) if unknown and ended else None
+
+
 def open_alerts(run: Runner) -> tuple[Section, int]:
-    items: list[Item] = []
+    """Open issues of the three labels. Those that ask something of the owner come first and are
+    the ones counted; a weekly review with nothing to do is only listed."""
+    ask: list[Item] = []
+    read: list[Item] = []
     for label, meaning in ALERT_LABELS.items():
         rows = _gh(
             run,
             "issue", "list", "--state", "open", "--label", label, "--limit", str(LIMIT),
-            "--json", "number,title,url,createdAt",
+            "--json", "number,title,url,createdAt,body",
         )  # fmt: skip
-        items += [
-            Item(
-                f"#{int(row['number'])} {clean(row['title'])} "
-                f"({meaning}; aberta em {_day(row['createdAt'])})",
+        for row in rows:
+            detail, needs = meaning, True
+            if label == "review":
+                figures = review_figures(str(row.get("body") or ""))
+                if figures is None:
+                    detail = f"{meaning}; não consegui ler o resumo, abra para ver"
+                elif figures == (0, 0):
+                    detail = f"{meaning}; nada a fazer: {NOTHING_TO_DO}"
+                    needs = False
+                else:
+                    unknown, ended = figures
+                    games = _count(unknown, "jogo sem canal", "jogos sem canal")
+                    rules = _count(
+                        ended, "regra vencida sem substituta", "regras vencidas sem substituta"
+                    )
+                    detail = f"{meaning}; pede ação: {games} e {rules}"
+            opened = _day(row["createdAt"])
+            item = Item(
+                f"#{int(row['number'])} {clean(row['title'])} ({detail}; aberta em {opened})",
                 str(row["url"]),
             )
-            for row in rows
-        ]
-    return Section("Issues que pedem atenção", _capped(items), "Nenhuma."), len(items)
+            (ask if needs else read).append(item)
+    return Section("Issues abertas", _capped(ask + read), "Nenhuma."), len(ask)
 
 
 # --- the week ----------------------------------------------------------------------------------
 
 
-def failed_runs(run: Runner, since: str) -> tuple[Section, int]:
-    """The failed runs of the week, one line per workflow and branch, those of main first."""
-    rows: list[dict[str, Any]] = []
-    note = ""
-    for status in FAILED:
-        found = _gh(
+#: Runs read per workflow to find its latest finished one: skipped and cancelled runs come first
+#: now and then, but not five in a row.
+RECENT_RUNS = 5
+
+
+def failing_now(run: Runner) -> tuple[Section, int]:
+    """The workflows whose latest finished run on main failed: what is still broken, not what was
+    fixed since. Runs of work branches, skipped runs and cancelled runs say nothing about it.
+
+    It asks workflow by workflow, because one list of all the runs of main would stop at its limit
+    and could leave out a workflow that runs only once a week."""
+    workflows = _gh(run, "workflow", "list", "--limit", str(LIMIT), "--json", "id,name,state")
+    items: list[Item] = []
+    for workflow in sorted(workflows, key=lambda w: str(w["name"])):
+        if workflow.get("state") != "active":
+            continue
+        rows = _gh(
             run,
-            "run", "list", "--status", status, "--created", f">={since}", "--limit", str(LIMIT),
-            "--json", "databaseId,workflowName,headBranch,createdAt,url",
+            "run", "list", "--workflow", str(workflow["id"]), "--branch", "main",
+            "--limit", str(RECENT_RUNS),
+            "--json", "databaseId,status,conclusion,createdAt,url",
         )  # fmt: skip
-        note = note or _truncated(found)
-        rows += found
-    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for row in rows:
-        groups.setdefault((str(row["workflowName"]), str(row["headBranch"])), []).append(row)
-    ordered = sorted(groups.items(), key=lambda g: (g[0][1] != "main", -len(g[1]), g[0]))
-    items = []
-    for (workflow, branch), runs in ordered:
-        last = max(runs, key=lambda r: r["databaseId"])
-        items.append(
-            Item(
-                f"{clean(workflow, 60)} em {clean(branch, 60)}: "
-                f"{_count(len(runs), 'falha', 'falhas')}, a última em {_day(last['createdAt'])}",
-                str(last["url"]),
+        finished = [
+            r
+            for r in rows
+            if r.get("status") == "completed"
+            and r.get("conclusion") not in (None, "", "skipped", "cancelled")
+        ]
+        if not finished:
+            continue
+        last = max(finished, key=lambda r: r["databaseId"])
+        if last["conclusion"] in FAILED:
+            items.append(
+                Item(
+                    f"{clean(workflow['name'], 60)}: a última execução na main falhou em "
+                    f"{_day(last['createdAt'])}",
+                    str(last["url"]),
+                )
             )
-        )
-    section = Section("Execuções com falha na semana", _capped(items), "Nenhuma.", note)
-    return section, len(rows)
+    section = Section("Falhando agora na main", _capped(items), "Nada está falhando na main.")
+    return section, len(items)
 
 
 def merged_by_itself(run: Runner, since: str) -> tuple[Section, int]:
@@ -329,7 +372,7 @@ def collect(now: datetime, run: Runner = run_command) -> Digest:
     stamp = since.astimezone(BRAZIL_TZ).isoformat(timespec="seconds")
     pulls, open_prs = open_pull_requests(run)
     alerts, open_issues = open_alerts(run)
-    failures, failed = failed_runs(run, stamp)
+    failures, failed = failing_now(run)
     merged, merged_count = merged_by_itself(run, stamp)
     with tempfile.TemporaryDirectory() as directory:
         receipts = read_receipts(run, stamp, Path(directory))
@@ -349,10 +392,21 @@ def _link(url: str) -> str:
 
 
 def render_digest(digest: Digest) -> RenderedEmail:
-    waiting = _count(digest.waiting, "item espera", "itens esperam")
-    subject = f"Ubi Ludus, semana de {_day(digest.since)} a {_day(digest.until)}: {waiting} você"
+    waiting = (
+        "nada espera você"
+        if digest.waiting == 0
+        else f"{_count(digest.waiting, 'item espera', 'itens esperam')} você"
+    )
+    broken = (
+        "Nada está falhando na main"
+        if digest.failures == 0
+        else _count(
+            digest.failures, "workflow está falhando na main", "workflows estão falhando na main"
+        )
+    )
+    subject = f"Ubi Ludus, semana de {_day(digest.since)} a {_day(digest.until)}: {waiting}"
     summary = (
-        f"{waiting} você. {_count(digest.failures, 'execução falhou', 'execuções falharam')} e "
+        f"{waiting[0].upper()}{waiting[1:]}. {broken} e "
         f"{_count(digest.merged, 'pull request foi mesclado', 'pull requests foram mesclados')} "
         "sem você."
     )
