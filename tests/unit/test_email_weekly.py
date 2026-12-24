@@ -15,7 +15,9 @@ import yaml
 
 from ubi_ludus.email import weekly
 from ubi_ludus.email.send import EmailConfigError
+from ubi_ludus.pipeline import review
 
+AGENT_WORKFLOW = "diagnose-failure.yml"
 ROOT = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 12, 17, 13, 0, tzinfo=UTC)
 SINCE = "2026-12-10T10:00:00-03:00"
@@ -44,14 +46,33 @@ def check_run(name: str, conclusion: str = "SUCCESS", status: str = "COMPLETED")
     return {"__typename": "CheckRun", "name": name, "status": status, "conclusion": conclusion}
 
 
-def failed_run(number: int, workflow: str = "CI", branch: str = "main") -> Any:
+def main_run(number: int, conclusion: str = "failure", status: str = "completed") -> Any:
     return {
         "databaseId": number,
-        "workflowName": workflow,
-        "headBranch": branch,
+        "status": status,
+        "conclusion": conclusion,
         "createdAt": "2026-12-16T12:00:00Z",
         "url": f"{REPO}/actions/runs/{number}",
     }
+
+
+def review_issue(body: str, number: int = 169) -> Any:
+    return {
+        "number": number,
+        "title": "Weekly review: 24 Dec 2026",
+        "url": f"{REPO}/issues/{number}",
+        "createdAt": "2026-12-24T12:00:00Z",
+        "body": body,
+    }
+
+
+def review_body(unknown: int = 0) -> str:
+    """A weekly review as the pipeline writes it, with some matches of the owner's teams unknown."""
+    matches = tuple(
+        review.FollowedMatch(f"m{n}", NOW, "Serie A", "Home", "Away", "unknown")
+        for n in range(unknown)
+    )
+    return review.render_markdown(review.ReviewReport(generated_at=NOW, followed=matches))
 
 
 def receipt(**changes: Any) -> dict[str, Any]:
@@ -97,10 +118,17 @@ class Gh:
             return json.dumps(self.data.get("open" if state == "open" else "merged", []))
         if (area, action) == ("issue", "list"):
             return json.dumps(self.data.get("issues", {}).get(self.option(command, "--label"), []))
+        if (area, action) == ("workflow", "list"):
+            names = {w for w in self.data.get("main_runs", {})}
+            return json.dumps(
+                [{"id": n, "name": n, "state": "active"} for n in sorted(names)]
+                + self.data.get("extra_workflows", [])
+            )
         if (area, action) == ("run", "list"):
-            if "--workflow" in command:
+            workflow = self.option(command, "--workflow")
+            if workflow == AGENT_WORKFLOW:
                 return json.dumps(self.data.get("agent_runs", []))
-            return json.dumps(self.data.get("failed", {}).get(self.option(command, "--status"), []))
+            return json.dumps(self.data.get("main_runs", {}).get(workflow, []))
         if (area, action) == ("run", "download"):
             content = self.data["receipts"].get((int(command[3]), self.option(command, "-n")))
             if content is None:
@@ -123,23 +151,23 @@ def text_of(**data: Any) -> str:
 
 def test_a_quiet_week_says_so_in_every_section() -> None:
     email = weekly.render_digest(weekly.collect(NOW, Gh()))
-    assert email.subject == "Ubi Ludus, semana de 10/12 a 17/12: 0 itens esperam você"
+    assert email.subject == "Ubi Ludus, semana de 10/12 a 17/12: nada espera você"
     for words in (
         "Nenhum pull request aberto.",
-        "ISSUES QUE PEDEM ATENÇÃO\nNenhuma.",
-        "EXECUÇÕES COM FALHA NA SEMANA\nNenhuma.",
+        "ISSUES ABERTAS\nNenhuma.",
+        "FALHANDO AGORA NA MAIN\nNada está falhando na main.",
         "Nada foi mesclado sozinho.",
         "Nenhum recibo de agente na semana.",
     ):
         assert words in email.text
 
 
-def test_it_asks_for_the_last_seven_days() -> None:
-    gh = Gh()
+def test_it_asks_for_the_last_seven_days_and_for_main_only() -> None:
+    gh = Gh(main_runs={"CI": [main_run(1, "success")]})
     weekly.collect(NOW, gh)
-    failed = [c for c in gh.commands if "--status" in c]
-    assert [gh.option(c, "--status") for c in failed] == ["failure", "timed_out", "startup_failure"]
-    assert {gh.option(c, "--created") for c in failed} == {f">={SINCE}"}
+    runs = [c for c in gh.commands if c[1:3] == ["run", "list"] and "--branch" in c]
+    assert [gh.option(c, "--workflow") for c in runs] == ["CI"]
+    assert {gh.option(c, "--branch") for c in runs} == {"main"}
     assert any(f"merged:>={SINCE}" in c for c in gh.commands)
 
 
@@ -191,16 +219,61 @@ def test_the_three_alert_labels_are_the_ones_looked_for() -> None:
     assert asked == ["pipeline-failure", "browser-matrix-failure", "review"]
 
 
-def test_failed_runs_are_grouped_and_those_of_main_come_first() -> None:
+def test_only_what_is_still_failing_on_main_is_listed() -> None:
     text = text_of(
-        failed={
-            "failure": [failed_run(1, "CI", "topic"), failed_run(2, "CI", "topic"), failed_run(3)],
-            "startup_failure": [failed_run(4)],
-        }
+        main_runs={
+            "CI": [main_run(2, "success"), main_run(1)],  # fixed since: not listed
+            "Browser matrix": [main_run(4, "skipped"), main_run(3)],  # the skipped says nothing
+            "Daily pipeline": [main_run(6, "", "in_progress"), main_run(5)],  # one not finished
+            "Never ran on main": [],
+        },
+        extra_workflows=[{"id": "off", "name": "Switched off", "state": "disabled_manually"}],
     )
-    assert "4 execuções falharam" in text
-    assert "- CI em main: 2 falhas, a última em 16/12\n  " + REPO + "/actions/runs/4" in text
-    assert text.index("CI em main") < text.index("CI em topic: 2 falhas")
+    assert "2 workflows estão falhando na main" in text
+    url = f"{REPO}/actions/runs/3"
+    assert f"- Browser matrix: a última execução na main falhou em 16/12\n  {url}" in text
+    assert "- Daily pipeline: a última execução na main falhou" in text
+    assert "CI: a última" not in text and "Switched off" not in text
+    assert "A consulta parou" not in text
+
+
+# --- a weekly review that asks nothing ----------------------------------------------------------
+
+
+def test_a_review_with_nothing_to_do_is_listed_but_does_not_wait_for_the_owner() -> None:
+    email = weekly.render_digest(
+        weekly.collect(NOW, Gh(issues={"review": [review_issue(review_body())]}))
+    )
+    assert email.subject.endswith(": nada espera você")
+    assert "Nada espera você." in email.text
+    assert f"(revisão semanal; nada a fazer: {weekly.NOTHING_TO_DO}; aberta em 24/12)" in email.text
+
+
+def test_a_review_with_unknown_matches_asks_for_action_and_counts() -> None:
+    email = weekly.render_digest(
+        weekly.collect(NOW, Gh(issues={"review": [review_issue(review_body(unknown=2))]}))
+    )
+    assert email.subject.endswith(": 1 item espera você")
+    assert "pede ação: 2 jogos sem canal e 0 regras vencidas sem substituta" in email.text
+
+
+def test_a_review_with_rules_that_ended_for_good_asks_for_action() -> None:
+    body = "- Upcoming matches of your teams: **3** (3 from rules, **0 unknown**)\n" + (
+        "- Rights rules that ended with nothing to replace them: **3**\n"
+    )
+    text = text_of(issues={"review": [review_issue(body)]})
+    assert "pede ação: 0 jogos sem canal e 3 regras vencidas sem substituta" in text
+
+
+def test_a_review_that_cannot_be_read_waits_for_the_owner_to_be_safe() -> None:
+    text = text_of(issues={"review": [review_issue("something else")]})
+    assert "1 item espera você" in text and "não consegui ler o resumo" in text
+
+
+def test_the_actions_come_before_the_things_to_read() -> None:
+    issues = {"review": [review_issue(review_body(), 1)], "pipeline-failure": [review_issue("", 2)]}
+    text = text_of(issues=issues)
+    assert text.index("#2 ") < text.index("#1 ")
 
 
 def test_only_what_the_workflow_token_merged_counts_as_merged_by_itself() -> None:
