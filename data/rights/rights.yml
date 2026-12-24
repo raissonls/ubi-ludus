@@ -164,6 +164,15 @@ rules:
     source: "Rights agent, checked 2026-12-20. Máquina do Esporte, 2026-12-18 (https://maquinadoesporte.com.br/?p=251706)"
     notes: "Single source (Máquina do Esporte); no second confirmation found. Quote taken from a fetch summary, so exact wording is unverified. SporTV and Premiere show all Atlético-MG, Cruzeiro and América-MG games."
 
+  - competition_id: campeonato-gaucho
+    season: "2027"
+    scope: all
+    broadcasters: [globo, sportv, premiere]
+    valid_from: 2027-01-01
+    valid_to: 2027-12-31
+    source: "Rights agent, checked 2026-12-24. Máquina do Esporte, 2024-11-26 (https://maquinadoesporte.com.br/futebol/globo-renova-contrato-por-mais-3-anos-e-transmite-gauchao-ate-2027)"
+    notes: "Source is a Nov 2024 multi-year deal (2025-2027) covering 2027. It names Globo (RBS TV), SporTV and Premiere. Streaming (Globoplay, ge) likely but not confirmed on page. No 2027-specific FGF announcement found."
+
 # Competitions we looked into and could not cover. The site shows these matches as "Broadcast
 # not confirmed yet". A competition and season listed here must not also have a rule.
 not_covered:
@@ -171,11 +180,6 @@ not_covered:
     season: "2027"
     reason: "One search found only 2026 and earlier Globo/FERJ/Brax deals. No announcement for 2027 was found."
     checked_at: 2026-12-20
-
-  - competition_id: campeonato-gaucho
-    season: "2027"
-    reason: "The 2027 edition starts in January; no reliable source on its broadcasters found."
-    checked_at: 2026-11-02
 
   - competition_id: copa-do-mundo
     season: "2026"
